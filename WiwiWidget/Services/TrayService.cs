@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using WiwiWidget.Interop;
+using WiwiWidget.Models;
 using Drawing = System.Drawing;
 using Drawing2D = System.Drawing.Drawing2D;
 using Forms = System.Windows.Forms;
@@ -15,9 +17,10 @@ namespace WiwiWidget.Services
         private readonly Forms.NotifyIcon _notifyIcon;
         private readonly Forms.ContextMenuStrip _menu;
         private readonly Forms.ToolStripMenuItem _showWidgetItem;
+        private readonly Forms.ToolStripMenuItem _muteItem;
         private readonly Forms.ToolStripMenuItem _lockItem;
-        private readonly Forms.ToolStripMenuItem _startupItem;
         private readonly Drawing.Bitmap? _baseLogo;
+        private readonly Drawing.Font _menuFont;
         private Drawing.Icon? _currentIcon;
         private bool _disposed;
 
@@ -26,38 +29,50 @@ namespace WiwiWidget.Services
         public event Action? RefreshRequested;
         public event Action? CopyMessageRequested;
         public event Action<bool>? ShowWidgetToggled;
+        public event Action<bool>? MuteToggled;
         public event Action<bool>? LockToggled;
-        public event Action<bool>? StartupToggled;
         public event Action? ResetPositionRequested;
         public event Action? QuitRequested;
 
         public TrayService()
         {
             _baseLogo = LoadEmbeddedLogo();
-            _menu = new Forms.ContextMenuStrip();
+            _menuFont = new Drawing.Font("Segoe UI", 9.5f, Drawing.FontStyle.Regular, Drawing.GraphicsUnit.Point);
 
-            var settingsItem = new Forms.ToolStripMenuItem("Settings...");
+            _menu = new Forms.ContextMenuStrip
+            {
+                ShowImageMargin = true,
+                ShowCheckMargin = false,
+                Padding = new Forms.Padding(5, 6, 5, 6),
+                Font = _menuFont,
+                DropShadowEnabled = true,
+            };
+
+            _menu.Opened += (_, _) => DesktopPinning.SetRoundedPopupCorners(_menu.Handle);
+
+            var settingsItem = CreateMenuItem("Settings...");
             settingsItem.Click += (_, _) => OpenSettingsRequested?.Invoke();
 
-            var refreshItem = new Forms.ToolStripMenuItem("Refresh Now");
+            var refreshItem = CreateMenuItem("Refresh Now");
             refreshItem.Click += (_, _) => RefreshRequested?.Invoke();
 
-            var copyItem = new Forms.ToolStripMenuItem("Copy Last Message");
+            var copyItem = CreateMenuItem("Copy Last Message");
             copyItem.Click += (_, _) => CopyMessageRequested?.Invoke();
 
-            _showWidgetItem = new Forms.ToolStripMenuItem("Show Desktop Widget") { CheckOnClick = true, Checked = true };
+            _showWidgetItem = CreateMenuItem("Show Desktop Widget", checkOnClick: true);
+            _showWidgetItem.Checked = true;
             _showWidgetItem.Click += (_, _) => ShowWidgetToggled?.Invoke(_showWidgetItem.Checked);
 
-            _lockItem = new Forms.ToolStripMenuItem("Lock Position") { CheckOnClick = true };
+            _muteItem = CreateMenuItem("Mute Notifications", checkOnClick: true);
+            _muteItem.Click += (_, _) => MuteToggled?.Invoke(_muteItem.Checked);
+
+            _lockItem = CreateMenuItem("Lock Position", checkOnClick: true);
             _lockItem.Click += (_, _) => LockToggled?.Invoke(_lockItem.Checked);
 
-            _startupItem = new Forms.ToolStripMenuItem("Start with Windows") { CheckOnClick = true };
-            _startupItem.Click += (_, _) => StartupToggled?.Invoke(_startupItem.Checked);
-
-            var resetPosItem = new Forms.ToolStripMenuItem("Reset Position");
+            var resetPosItem = CreateMenuItem("Reset Position");
             resetPosItem.Click += (_, _) => ResetPositionRequested?.Invoke();
 
-            var quitItem = new Forms.ToolStripMenuItem("Quit");
+            var quitItem = CreateMenuItem("Quit");
             quitItem.Click += (_, _) => QuitRequested?.Invoke();
 
             _menu.Items.Add(settingsItem);
@@ -65,8 +80,8 @@ namespace WiwiWidget.Services
             _menu.Items.Add(copyItem);
             _menu.Items.Add(new Forms.ToolStripSeparator());
             _menu.Items.Add(_showWidgetItem);
+            _menu.Items.Add(_muteItem);
             _menu.Items.Add(_lockItem);
-            _menu.Items.Add(_startupItem);
             _menu.Items.Add(resetPosItem);
             _menu.Items.Add(new Forms.ToolStripSeparator());
             _menu.Items.Add(quitItem);
@@ -90,6 +105,34 @@ namespace WiwiWidget.Services
             };
         }
 
+        private Forms.ToolStripMenuItem CreateMenuItem(string text, bool checkOnClick = false)
+        {
+            return new Forms.ToolStripMenuItem(text)
+            {
+                CheckOnClick = checkOnClick,
+                Padding = new Forms.Padding(4, 5, 12, 5),
+                Font = _menuFont,
+            };
+        }
+
+        public void ApplyTheme(AppConfig config)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            MenuPalette palette = BuildMenuPalette(config);
+            _menu.BackColor = palette.Background;
+            _menu.ForeColor = palette.Text;
+            _menu.Renderer = new ModernMenuRenderer(palette);
+
+            foreach (Forms.ToolStripItem item in _menu.Items)
+            {
+                item.ForeColor = palette.Text;
+            }
+        }
+
         public void UpdateStatus(ConnectionState state, string detail)
         {
             if (_disposed)
@@ -108,7 +151,7 @@ namespace WiwiWidget.Services
             _notifyIcon.Text = tooltip.Length > 63 ? tooltip[..62] + "…" : tooltip;
         }
 
-        public void SyncMenuState(bool showDesktopWidget, bool isLocked, bool startWithWindows)
+        public void SyncMenuState(bool showDesktopWidget, bool isMuted, bool isLocked)
         {
             if (_disposed)
             {
@@ -116,8 +159,8 @@ namespace WiwiWidget.Services
             }
 
             _showWidgetItem.Checked = showDesktopWidget;
+            _muteItem.Checked = isMuted;
             _lockItem.Checked = isLocked;
-            _startupItem.Checked = startWithWindows;
         }
 
         public void ShowNotification(string title, string message)
@@ -140,6 +183,60 @@ namespace WiwiWidget.Services
             }
 
             _notifyIcon.ShowBalloonTip(5000, safeTitle, safeBody, Forms.ToolTipIcon.None);
+        }
+
+        private static MenuPalette BuildMenuPalette(AppConfig config)
+        {
+            if (config.UseCustomColors)
+            {
+                AppConfig.TryParseHexColor(config.BackgroundColorHex, out byte bgR, out byte bgG, out byte bgB);
+                AppConfig.TryParseHexColor(config.TextColorHex, out byte txtR, out byte txtG, out byte txtB);
+                AppConfig.TryParseHexColor(config.BorderColorHex, out byte bdrR, out byte bdrG, out byte bdrB);
+
+                Drawing.Color bg = Drawing.Color.FromArgb(bgR, bgG, bgB);
+                Drawing.Color txt = Drawing.Color.FromArgb(txtR, txtG, txtB);
+                Drawing.Color accent = Drawing.Color.FromArgb(bdrR, bdrG, bdrB);
+                bool dark = ((0.299 * bgR) + (0.587 * bgG) + (0.114 * bgB)) < 140.0;
+
+                Drawing.Color surface = dark ? Blend(bg, Drawing.Color.White, 0.05) : Blend(bg, Drawing.Color.White, 0.50);
+                Drawing.Color hover = dark ? Blend(bg, Drawing.Color.White, 0.14) : Blend(bg, Drawing.Color.Black, 0.08);
+                Drawing.Color border = Blend(bg, accent, 0.45);
+                Drawing.Color divider = Blend(bg, accent, 0.25);
+
+                return new MenuPalette(surface, hover, border, divider, txt, accent);
+            }
+
+            bool useDark = config.ThemeMode switch
+            {
+                "Dark" => true,
+                "Light" => false,
+                _ => !DesktopPinning.IsSystemLightTheme(),
+            };
+
+            return useDark
+                ? new MenuPalette(
+                    Background: Drawing.Color.FromArgb(28, 31, 40),
+                    Hover: Drawing.Color.FromArgb(46, 52, 68),
+                    Border: Drawing.Color.FromArgb(62, 70, 88),
+                    Divider: Drawing.Color.FromArgb(48, 55, 70),
+                    Text: Drawing.Color.FromArgb(241, 245, 249),
+                    Accent: Drawing.Color.FromArgb(96, 165, 250))
+                : new MenuPalette(
+                    Background: Drawing.Color.FromArgb(250, 251, 253),
+                    Hover: Drawing.Color.FromArgb(226, 232, 240),
+                    Border: Drawing.Color.FromArgb(203, 213, 225),
+                    Divider: Drawing.Color.FromArgb(226, 232, 240),
+                    Text: Drawing.Color.FromArgb(15, 23, 42),
+                    Accent: Drawing.Color.FromArgb(37, 99, 235));
+        }
+
+        private static Drawing.Color Blend(Drawing.Color a, Drawing.Color b, double t)
+        {
+            t = Math.Clamp(t, 0.0, 1.0);
+            int r = (int)Math.Round(a.R + ((b.R - a.R) * t));
+            int g = (int)Math.Round(a.G + ((b.G - a.G) * t));
+            int bl = (int)Math.Round(a.B + ((b.B - a.B) * t));
+            return Drawing.Color.FromArgb(r, g, bl);
         }
 
         private static Drawing.Bitmap? LoadEmbeddedLogo()
@@ -250,6 +347,81 @@ namespace WiwiWidget.Services
             _currentIcon?.Dispose();
             _currentIcon = null;
             _baseLogo?.Dispose();
+            _menuFont.Dispose();
+        }
+
+        private sealed record MenuPalette(
+            Drawing.Color Background,
+            Drawing.Color Hover,
+            Drawing.Color Border,
+            Drawing.Color Divider,
+            Drawing.Color Text,
+            Drawing.Color Accent);
+
+        private sealed class ModernMenuRenderer(MenuPalette palette) : Forms.ToolStripRenderer
+        {
+            protected override void OnRenderToolStripBackground(Forms.ToolStripRenderEventArgs e)
+            {
+                using var brush = new Drawing.SolidBrush(palette.Background);
+                e.Graphics.FillRectangle(brush, e.AffectedBounds);
+            }
+
+            protected override void OnRenderToolStripBorder(Forms.ToolStripRenderEventArgs e)
+            {
+                using var pen = new Drawing.Pen(palette.Border, 1f);
+                var rect = new Drawing.Rectangle(0, 0, e.AffectedBounds.Width - 1, e.AffectedBounds.Height - 1);
+                e.Graphics.DrawRectangle(pen, rect);
+            }
+
+            protected override void OnRenderMenuItemBackground(Forms.ToolStripItemRenderEventArgs e)
+            {
+                if (!e.Item.Selected)
+                {
+                    return;
+                }
+
+                e.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias;
+                var rect = new Drawing.RectangleF(4, 1, e.Item.Width - 8, e.Item.Height - 2);
+                using Drawing2D.GraphicsPath path = CreateRoundedRect(rect, 5f);
+                using var brush = new Drawing.SolidBrush(palette.Hover);
+                e.Graphics.FillPath(brush, path);
+            }
+
+            protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e)
+            {
+                e.TextColor = palette.Text;
+                base.OnRenderItemText(e);
+            }
+
+            protected override void OnRenderItemCheck(Forms.ToolStripItemImageRenderEventArgs e)
+            {
+                e.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias;
+                Drawing.Rectangle r = e.ImageRectangle;
+                float cx = r.Left + (r.Width / 2f);
+                float cy = r.Top + (r.Height / 2f);
+
+                using var pen = new Drawing.Pen(palette.Accent, 2f)
+                {
+                    StartCap = Drawing2D.LineCap.Round,
+                    EndCap = Drawing2D.LineCap.Round,
+                    LineJoin = Drawing2D.LineJoin.Round,
+                };
+
+                Drawing.PointF[] check =
+                [
+                    new Drawing.PointF(cx - 4.5f, cy + 0.5f),
+                    new Drawing.PointF(cx - 1.2f, cy + 3.8f),
+                    new Drawing.PointF(cx + 5.0f, cy - 3.5f),
+                ];
+                e.Graphics.DrawLines(pen, check);
+            }
+
+            protected override void OnRenderSeparator(Forms.ToolStripSeparatorRenderEventArgs e)
+            {
+                int y = e.Item.Height / 2;
+                using var pen = new Drawing.Pen(palette.Divider, 1f);
+                e.Graphics.DrawLine(pen, 10, y, e.Item.Width - 10, y);
+            }
         }
     }
 }

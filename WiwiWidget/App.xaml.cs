@@ -72,7 +72,8 @@ namespace WiwiWidget
 
             _widgetWindow = new WidgetWindow(_config);
             _widgetWindow.ApplyConfig(_config, startWithWindows);
-            _trayService.SyncMenuState(_config.ShowDesktopWidget, _config.IsLocked, startWithWindows);
+            _trayService.ApplyTheme(_config);
+            _trayService.SyncMenuState(_config.ShowDesktopWidget, !_config.NotificationsEnabled, _config.IsLocked);
 
             WireEvents();
 
@@ -120,8 +121,8 @@ namespace WiwiWidget
             _trayService.RefreshRequested += () => Dispatcher.InvokeAsync(RefreshNow);
             _trayService.CopyMessageRequested += () => Dispatcher.InvokeAsync(CopyLastMessage);
             _trayService.ShowWidgetToggled += show => Dispatcher.InvokeAsync(() => ToggleShowWidget(show));
+            _trayService.MuteToggled += muted => Dispatcher.InvokeAsync(() => ToggleMute(muted));
             _trayService.LockToggled += locked => Dispatcher.InvokeAsync(() => ToggleLock(locked));
-            _trayService.StartupToggled += enabled => Dispatcher.InvokeAsync(() => ToggleStartup(enabled));
             _trayService.ResetPositionRequested += () => Dispatcher.InvokeAsync(ResetPosition);
             _trayService.QuitRequested += () => Dispatcher.InvokeAsync(QuitApp);
 
@@ -205,8 +206,14 @@ namespace WiwiWidget
                 _widgetWindow?.Hide();
             }
 
-            bool startup = _startupService?.IsEnabled() ?? false;
-            _trayService?.SyncMenuState(showDesktopWidget, _config.IsLocked, startup);
+            _trayService?.SyncMenuState(showDesktopWidget, !_config.NotificationsEnabled, _config.IsLocked);
+            SaveConfigInBackground();
+        }
+
+        private void ToggleMute(bool isMuted)
+        {
+            _config.NotificationsEnabled = !isMuted;
+            _trayService?.SyncMenuState(_config.ShowDesktopWidget, isMuted, _config.IsLocked);
             SaveConfigInBackground();
         }
 
@@ -215,7 +222,7 @@ namespace WiwiWidget
             _config.IsLocked = isLocked;
             bool startup = _startupService?.IsEnabled() ?? false;
             _widgetWindow?.SyncMenuState(isLocked, startup);
-            _trayService?.SyncMenuState(_config.ShowDesktopWidget, isLocked, startup);
+            _trayService?.SyncMenuState(_config.ShowDesktopWidget, !_config.NotificationsEnabled, isLocked);
             SaveConfigInBackground();
         }
 
@@ -229,7 +236,6 @@ namespace WiwiWidget
             (bool success, string? error) = _startupService.SetEnabled(enabled);
             bool actualState = _startupService.IsEnabled();
             _widgetWindow?.SyncMenuState(_config.IsLocked, actualState);
-            _trayService?.SyncMenuState(_config.ShowDesktopWidget, _config.IsLocked, actualState);
 
             if (!success && !string.IsNullOrWhiteSpace(error))
             {
@@ -294,7 +300,8 @@ namespace WiwiWidget
 
                 bool actualStartup = _startupService.IsEnabled();
                 _widgetWindow?.ApplyConfig(_config, actualStartup);
-                _trayService?.SyncMenuState(_config.ShowDesktopWidget, _config.IsLocked, actualStartup);
+                _trayService?.ApplyTheme(_config);
+                _trayService?.SyncMenuState(_config.ShowDesktopWidget, !_config.NotificationsEnabled, _config.IsLocked);
 
                 if (_config.ShowDesktopWidget)
                 {
