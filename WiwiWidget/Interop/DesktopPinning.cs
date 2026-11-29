@@ -23,12 +23,52 @@ namespace WiwiWidget.Interop
 
         private const string PersonalizeKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
         private const int DwmwaUseImmersiveDarkMode = 20;
+        private const int DwmwaWindowCornerPreference = 33;
         private const int DwmwaCaptionColor = 35;
         private const int DwmwaTextColor = 36;
         private const uint DwmwaColorDefault = 0xFFFFFFFF;
+        private const uint DwmwcpRound = 2;
+        private const uint SpiGetDeskWallpaper = 0x0073;
 
         [DllImport("dwmapi.dll", PreserveSig = true)]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref uint attrValue, int attrSize);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SystemParametersInfo(uint uiAction, uint uiParam, System.Text.StringBuilder pvParam, uint fWinIni);
+
+        public static string? GetDesktopWallpaperPath()
+        {
+            try
+            {
+                var buffer = new System.Text.StringBuilder(512);
+                if (SystemParametersInfo(SpiGetDeskWallpaper, (uint)buffer.Capacity, buffer, 0))
+                {
+                    string path = buffer.ToString().TrimEnd('\0').Trim();
+                    if (!string.IsNullOrWhiteSpace(path) && System.IO.File.Exists(path))
+                    {
+                        return path;
+                    }
+                }
+            }
+            catch
+            {
+                // Fall back to gradient backdrop.
+            }
+
+            return null;
+        }
+
+        public static void SetRoundedPopupCorners(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero)
+            {
+                return;
+            }
+
+            uint preference = DwmwcpRound;
+            _ = DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref preference, sizeof(uint));
+        }
 
         public static void SetTitleBarTheme(Window window, bool useDarkMode, System.Windows.Media.Color? captionColor = null, System.Windows.Media.Color? textColor = null)
         {
