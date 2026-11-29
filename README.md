@@ -1,57 +1,88 @@
-# Wiwimessage
+<div align="center">
+  <img src="WiwiWidget/Assets/logo.png" alt="Wiwimessage logo" width="112" />
+  <h1>Wiwimessage</h1>
+  <p>A lightweight, zero-dependency Windows desktop widget and tray notifier that streams real-time messages from any <a href="https://ntfy.sh/">ntfy</a> server right onto your desktop wallpaper.</p>
 
-A lightweight, zero-dependency Windows 11 desktop widget and tray app that streams real-time messages from any [ntfy](https://ntfy.sh/) server and displays them right on your desktop wallpaper.
+  <p>
+    <a href="https://github.com/ricardoromg/wiwimessage/releases/latest">
+      <img src="https://img.shields.io/github/v/release/ricardoromg/wiwimessage?style=for-the-badge&label=Download%20Latest%20Release&color=2563EB" alt="Download Latest Release" />
+    </a>
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10 / 11" />
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge" alt="MIT License" />
+    </a>
+  </p>
+</div>
+
+> [!TIP]
+> **Ready to try it?** Grab the latest standalone `Wiwimessage.exe` from the **[Latest Release](https://github.com/ricardoromg/wiwimessage/releases/latest)** — no installation required.
+
+---
 
 ## Features
 
-- **Always-visible desktop card**: Borderless, translucent rounded card pinned behind normal windows (hidden from Taskbar and `Alt+Tab`, never steals focus on click), draggable and lockable with multi-DPI screen-bounds clamping.
-- **Real-time `ntfy` streaming**: Subscribes to `/json?since=latest` with optional Bearer token authentication, a 90-second keepalive watchdog, and automatic reconnect on network changes or wake from sleep.
-- **Windows notifications & notifications-only mode**: Fires native Windows notifications whenever a new message arrives, with an option to hide the desktop widget completely and run as a tray-only notifier.
-- **Deep customization**:
-  - Quick color presets (*Frosted Dark*, *Frosted Light*, *Rose*, *Matcha*, *Ocean*, *Lavender*) plus custom Background, Text, and Border color pickers (`#RRGGBB` or Windows color dialog).
-  - Full theme-matched Settings window (including Windows 11 colored title bar and custom themed dropdowns).
-  - Adjustable opacity, corner radius, card width, card padding, border/drop-shadow toggles, font family (system fonts), font size, weight, italic, and text alignment.
-  - Individual visibility toggles for the connection dot, widget title, lock badge, and timestamp (with a one-click **Message Only** mode).
-- **Secure local config**: Settings are stored in `%AppData%\Wiwimessage\config.json` with your Bearer token encrypted per-user at rest via Windows DPAPI.
-- **Optional Start with Windows**: Toggleable directly from Settings or the system tray menu.
+- **Always-visible desktop widget** — Borderless, translucent rounded widget pinned behind normal windows (hidden from the Taskbar and `Alt+Tab`, never steals focus on click), draggable and lockable with multi-DPI screen-bounds clamping.
+- **Real-time `ntfy` streaming** — Subscribes to `/json?since=latest` with optional Bearer token authentication, a 90-second keepalive watchdog, and automatic reconnect on network changes or wake from sleep.
+- **Flexible display modes** — Use both the desktop widget and Windows notifications, run **widget-only** (mute notifications), or run **notifications-only** (hide the desktop widget completely and keep it in the system tray).
+- **Deep visual customization** —
+  - 6 quick color presets (*Frosted Dark*, *Frosted Light*, *Rose*, *Matcha*, *Ocean*, *Lavender*) plus custom Background, Text, and Border color pickers (`#RRGGBB` or Windows color dialog).
+  - Live preview rendered directly over your **actual Windows desktop wallpaper**.
+  - Theme-matched Settings panel, Windows 11 colored title bar, themed dropdowns, and modern rounded tray menu.
+  - Adjustable opacity, corner radius, widget width, widget padding, border/drop-shadow toggles, system font family, font size, weight, italic, and text alignment.
+  - Individual visibility toggles for the connection dot, widget title, lock badge, and timestamp — plus a one-click **Message Only** mode.
+- **Secure local configuration** — Stored in `%AppData%\Wiwimessage\config.json` with your Bearer token encrypted per-user at rest via Windows DPAPI.
+- **Optional Start with Windows** — Toggleable in **Settings → Notifications & Behavior**.
 
-## Requirements
+---
 
-- Windows 10/11
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) (to build from source)
+## Quick Start
 
-## Build & Run
+1. Download `Wiwimessage.exe` from the [Latest Release](https://github.com/ricardoromg/wiwimessage/releases/latest) and run it.
+2. On first launch, **Settings** opens automatically:
+   - Enter your `ntfy` **Server URL** (defaults to `https://ntfy.sh`), **Topic**, and optional **Access Token**.
+   - Click **Test Connection** to verify, customize the look in **Appearance** and **Text & Layout**, and click **Save**.
+3. Drag the widget anywhere on your desktop, then lock it in place when you're happy with the position.
+
+### Controls
+
+- **Left-click** the system tray icon to open **Settings**.
+- **Right-click** the system tray icon for quick actions (**Settings**, **Refresh Now**, **Copy Last Message**, **Show Desktop Widget**, **Mute Notifications**, **Lock Position**, **Reset Position**, **Quit**).
+- **Right-click** the desktop widget for the same quick actions.
+
+---
+
+## Build from Source
+
+### Requirements
+
+- Windows 10 or 11
+- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+
+### Build
 
 ```powershell
 dotnet build WiwiWidget/WiwiWidget.csproj -c Release
 ```
 
-Launch the compiled executable at:
+The compiled executable is output to `WiwiWidget\bin\Release\net9.0-windows\Wiwimessage.exe`.
 
-```text
-WiwiWidget\bin\Release\net9.0-windows\Wiwimessage.exe
-```
+### Publish a Single-File `.exe`
 
-On first launch, **Settings** opens automatically so you can enter your `ntfy` Server URL (defaults to `https://ntfy.sh`), Topic, and optional Access Token, then click **Test Connection** and **Save**.
-
-- **Left-click** the system tray icon to open **Settings**.
-- **Right-click** the system tray icon for quick actions (**Settings**, **Refresh**, **Copy Last Message**, **Show Desktop Widget**, **Mute Notifications**, **Lock Position**, **Reset Position**, **Quit**).
-
-## Publish a Single-File `.exe` (for GitHub Releases)
-
-To package **Wiwimessage** as a single standalone `.exe` (requires .NET 9 Desktop Runtime on the target machine):
+Framework-dependent (smaller ~360 KB `.exe`, requires .NET 9 Desktop Runtime):
 
 ```powershell
 dotnet publish WiwiWidget/WiwiWidget.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
 ```
 
-For a fully self-contained single-file `.exe` (no .NET runtime required on the target machine):
+Self-contained (no .NET runtime required on the target PC):
 
 ```powershell
 dotnet publish WiwiWidget/WiwiWidget.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
 ```
 
-The standalone executable will be output to `WiwiWidget\bin\Release\net9.0-windows\win-x64\publish\Wiwimessage.exe`.
+Output path: `WiwiWidget\bin\Release\net9.0-windows\win-x64\publish\Wiwimessage.exe`.
+
+---
 
 ## License
 
