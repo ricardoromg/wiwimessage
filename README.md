@@ -1,6 +1,6 @@
 # Wiwimessage
 
-A lightweight, zero-dependency Windows 11 desktop widget and tray app that streams real-time messages from any [ntfy](https://ntfy.sh/) server and displays them right on your desktop wallpaper — inspired by macOS's OneThing.
+A lightweight, zero-dependency Windows 11 desktop widget and tray app that streams real-time messages from any [ntfy](https://ntfy.sh/) server and displays them right on your desktop wallpaper.
 
 ## Features
 
@@ -35,4 +35,24 @@ WiwiWidget\bin\Release\net9.0-windows\Wiwimessage.exe
 On first launch, **Settings** opens automatically so you can enter your `ntfy` Server URL (defaults to `https://ntfy.sh`), Topic, and optional Access Token, then click **Test Connection** and **Save**.
 
 - **Left-click** the system tray icon to open **Settings**.
-- **Right-click** the widget or system tray icon for quick actions (**Refresh**, **Copy Message**, **Show Desktop Widget**, **Lock Position**, **Start with Windows**, **Reset Position**, **Quit**).
+- **Right-click** the system tray icon for quick actions (**Settings**, **Refresh**, **Copy Last Message**, **Show Desktop Widget**, **Mute Notifications**, **Lock Position**, **Reset Position**, **Quit**).
+
+## Publish a Single-File `.exe` (for GitHub Releases)
+
+To package **Wiwimessage** as a single standalone `.exe` (requires .NET 9 Desktop Runtime on the target machine):
+
+```powershell
+dotnet publish WiwiWidget/WiwiWidget.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
+```
+
+For a fully self-contained single-file `.exe` (no .NET runtime required on the target machine):
+
+```powershell
+dotnet publish WiwiWidget/WiwiWidget.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+```
+
+The standalone executable will be output to `WiwiWidget\bin\Release\net9.0-windows\win-x64\publish\Wiwimessage.exe`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
