@@ -84,6 +84,9 @@ Output path: `WiwiWidget\bin\Release\net9.0-windows\win-x64\publish\Wiwimessage.
 
 ---
 
+> [!NOTE]
+> **AI Notice:** This project was built with AI assistance. It is tested and actively used, and provided as-is — feel free to inspect the code, open issues, or submit PRs!
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
