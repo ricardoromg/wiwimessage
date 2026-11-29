@@ -3,5 +3,10 @@ obj/
 .vs/
 *.user
 *.suo
+*~lock~
 config.json
 config.json.bak
+daemon-wiwitoolbar.py
+kfd_envelope.af
+kfd_envelope.png
+kfd_envelope.svg
