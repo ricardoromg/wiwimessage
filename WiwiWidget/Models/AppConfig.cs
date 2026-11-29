@@ -6,11 +6,12 @@ namespace WiwiWidget.Models
 {
     public sealed class AppConfig
     {
+        public const string DefaultServerUrl = "https://ntfy.sh";
         public const string DefaultBackgroundHex = "#181A20";
         public const string DefaultTextHex = "#F8FAFC";
         public const string DefaultBorderHex = "#FFFFFF";
 
-        public string ServerUrl { get; set; } = "https://ntfy.sh";
+        public string ServerUrl { get; set; } = DefaultServerUrl;
         public string Topic { get; set; } = string.Empty;
         public string? EncryptedAccessToken { get; set; }
 
@@ -62,7 +63,7 @@ namespace WiwiWidget.Models
         public void Normalize()
         {
             ServerUrl = string.IsNullOrWhiteSpace(ServerUrl)
-                ? "https://ntfy.sh"
+                ? DefaultServerUrl
                 : ServerUrl.Trim().TrimEnd('/');
 
             Topic = Topic?.Trim() ?? string.Empty;

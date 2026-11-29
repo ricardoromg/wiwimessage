@@ -755,7 +755,7 @@ namespace WiwiWidget.Views
             }
 
             AppConfig updated = _originalConfig.Clone();
-            updated.ServerUrl = string.IsNullOrWhiteSpace(serverUrl) ? "https://ntfy.sh" : serverUrl;
+            updated.ServerUrl = string.IsNullOrWhiteSpace(serverUrl) ? AppConfig.DefaultServerUrl : serverUrl;
             updated.Topic = TopicBox.Text.Trim();
             updated.AccessToken = GetCurrentToken().Trim();
             updated.NotificationsEnabled = NotificationsEnabledCheck.IsChecked == true;

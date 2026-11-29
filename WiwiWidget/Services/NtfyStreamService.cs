@@ -45,7 +45,7 @@ namespace WiwiWidget.Services
         private CancellationTokenSource? _reconnectSignalCts;
         private Task? _loopTask;
 
-        private string _serverUrl = "https://ntfy.sh";
+        private string _serverUrl = AppConfig.DefaultServerUrl;
         private string _topic = string.Empty;
         private string _accessToken = string.Empty;
         private string? _lastMessageId;
