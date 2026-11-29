@@ -23,13 +23,34 @@ namespace WiwiWidget.Services
 
         public ConfigService(string? configDirOverride = null)
         {
-            _configDir = string.IsNullOrWhiteSpace(configDirOverride)
-                ? Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "WiwiWidget")
-                : configDirOverride;
+            if (string.IsNullOrWhiteSpace(configDirOverride))
+            {
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                _configDir = Path.Combine(appData, "Wiwimessage");
+                _configPath = Path.Combine(_configDir, "config.json");
+                TryMigrateLegacyConfig(Path.Combine(appData, "WiwiWidget", "config.json"));
+            }
+            else
+            {
+                _configDir = configDirOverride;
+                _configPath = Path.Combine(_configDir, "config.json");
+            }
+        }
 
-            _configPath = Path.Combine(_configDir, "config.json");
+        private void TryMigrateLegacyConfig(string legacyPath)
+        {
+            try
+            {
+                if (!File.Exists(_configPath) && File.Exists(legacyPath))
+                {
+                    Directory.CreateDirectory(_configDir);
+                    File.Copy(legacyPath, _configPath, overwrite: false);
+                }
+            }
+            catch
+            {
+                // Best-effort migration only.
+            }
         }
 
         public string ConfigPath => _configPath;
@@ -196,7 +217,7 @@ namespace WiwiWidget.Services
 
                 if (!CryptProtectData(
                     ref inBlob,
-                    "WiwiWidget Access Token",
+                    "Wiwimessage Access Token",
                     IntPtr.Zero,
                     IntPtr.Zero,
                     IntPtr.Zero,
