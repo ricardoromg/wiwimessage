@@ -20,6 +20,7 @@ namespace WiwiWidget.Models
         public string WidgetTitle { get; set; } = "Wiwi";
         public string NotificationTitle { get; set; } = "Wiwi notified you!";
         public bool NotificationsEnabled { get; set; } = true;
+        public bool ShowDesktopWidget { get; set; } = true;
 
         // Header element visibility (hide all 4 for pure message-only mode)
         public bool ShowConnectionDot { get; set; } = true;
@@ -156,6 +157,7 @@ namespace WiwiWidget.Models
                 WidgetTitle = WidgetTitle,
                 NotificationTitle = NotificationTitle,
                 NotificationsEnabled = NotificationsEnabled,
+                ShowDesktopWidget = ShowDesktopWidget,
                 ShowConnectionDot = ShowConnectionDot,
                 ShowTitle = ShowTitle,
                 ShowLockIndicator = ShowLockIndicator,
