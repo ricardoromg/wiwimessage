@@ -7,7 +7,8 @@ namespace WiwiWidget.Services
     public sealed class StartupService
     {
         private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        private const string ValueName = "WiwiWidget";
+        private const string ValueName = "Wiwimessage";
+        private const string LegacyValueName = "WiwiWidget";
 
         public bool IsRunningUnderDotnetHost()
         {
@@ -50,12 +51,13 @@ namespace WiwiWidget.Services
                 if (!enabled)
                 {
                     key.DeleteValue(ValueName, throwOnMissingValue: false);
+                    key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
                     return (true, null);
                 }
 
                 if (IsRunningUnderDotnetHost())
                 {
-                    return (false, "Start with Windows can only be enabled when running the compiled WiwiWidget.exe directly (not via 'dotnet run').");
+                    return (false, "Start with Windows can only be enabled when running the compiled Wiwimessage.exe directly (not via 'dotnet run').");
                 }
 
                 string? processPath = Environment.ProcessPath;
@@ -64,6 +66,7 @@ namespace WiwiWidget.Services
                     return (false, "Unable to determine executable path.");
                 }
 
+                key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
                 key.SetValue(ValueName, $"\"{processPath}\"", RegistryValueKind.String);
                 return (true, null);
             }
