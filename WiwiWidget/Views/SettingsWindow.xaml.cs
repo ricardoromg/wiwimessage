@@ -127,6 +127,7 @@ namespace WiwiWidget.Views
             ShowLockIndicatorCheck.IsChecked = config.ShowLockIndicator;
             ShowTimestampCheck.IsChecked = config.ShowTimestamp;
 
+            ShowDesktopWidgetCheck.IsChecked = config.ShowDesktopWidget;
             LockPositionCheck.IsChecked = config.IsLocked;
 
             bool isDotnetHost = _startupService.IsRunningUnderDotnetHost();
@@ -636,6 +637,7 @@ namespace WiwiWidget.Views
             updated.TextAlignment = GetSelectedTag(TextAlignmentCombo, "Left");
 
             updated.WindowWidth = Math.Round(WidthSlider.Value);
+            updated.ShowDesktopWidget = ShowDesktopWidgetCheck.IsChecked == true;
             updated.IsLocked = LockPositionCheck.IsChecked == true;
             updated.Normalize();
 

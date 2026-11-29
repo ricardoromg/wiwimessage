@@ -1,7 +1,8 @@
 <Window x:Class="WiwiWidget.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="WiwiWidget Settings"
+        Title="Wiwimessage Settings"
+        Icon="pack://application:,,,/Assets/app.ico"
         Width="540"
         Height="660"
         MinWidth="500"
@@ -508,10 +509,11 @@
                         <Separator Margin="0,6,0,4" Background="#E2E8F0" />
 
                         <TextBlock Text="Desktop Behavior" Style="{StaticResource SectionHeader}" />
+                        <CheckBox x:Name="ShowDesktopWidgetCheck" Content="Show desktop widget (uncheck for notifications-only mode)" Margin="0,0,0,8" />
                         <CheckBox x:Name="LockPositionCheck" Content="Lock widget position on desktop" Margin="0,0,0,8" />
-                        <CheckBox x:Name="StartWithWindowsCheck" Content="Start WiwiWidget automatically when Windows starts" Margin="0,0,0,6" />
+                        <CheckBox x:Name="StartWithWindowsCheck" Content="Start Wiwimessage automatically when Windows starts" Margin="0,0,0,6" />
                         <TextBlock x:Name="StartupNoteText"
-                                   Text="Note: Start with Windows requires running the compiled WiwiWidget.exe directly (not via 'dotnet run')."
+                                   Text="Note: Start with Windows requires running the compiled Wiwimessage.exe directly (not via 'dotnet run')."
                                    Foreground="#64748B"
                                    FontSize="11.5"
                                    TextWrapping="Wrap"
