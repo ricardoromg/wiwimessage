@@ -61,13 +61,13 @@ namespace WiwiWidget.Services
             {
                 Timeout = Timeout.InfiniteTimeSpan,
             };
-            _streamClient.DefaultRequestHeaders.UserAgent.ParseAdd("WiwiWidget/1.0");
+            _streamClient.DefaultRequestHeaders.UserAgent.ParseAdd("Wiwimessage/1.0");
 
             _testClient = new HttpClient
             {
                 Timeout = Timeout.InfiniteTimeSpan,
             };
-            _testClient.DefaultRequestHeaders.UserAgent.ParseAdd("WiwiWidget/1.0");
+            _testClient.DefaultRequestHeaders.UserAgent.ParseAdd("Wiwimessage/1.0");
 
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
             NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
