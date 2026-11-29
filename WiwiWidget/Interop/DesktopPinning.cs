@@ -22,6 +22,35 @@ namespace WiwiWidget.Interop
         private const uint SwpNoActivate = 0x0010;
 
         private const string PersonalizeKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+        private const int DwmwaUseImmersiveDarkMode = 20;
+        private const int DwmwaCaptionColor = 35;
+        private const int DwmwaTextColor = 36;
+        private const uint DwmwaColorDefault = 0xFFFFFFFF;
+
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref uint attrValue, int attrSize);
+
+        public static void SetTitleBarTheme(Window window, bool useDarkMode, System.Windows.Media.Color? captionColor = null, System.Windows.Media.Color? textColor = null)
+        {
+            IntPtr hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero)
+            {
+                return;
+            }
+
+            uint dark = useDarkMode ? 1u : 0u;
+            _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(uint));
+
+            uint captionRef = captionColor.HasValue
+                ? (uint)(captionColor.Value.R | (captionColor.Value.G << 8) | (captionColor.Value.B << 16))
+                : DwmwaColorDefault;
+            _ = DwmSetWindowAttribute(hwnd, DwmwaCaptionColor, ref captionRef, sizeof(uint));
+
+            uint textRef = textColor.HasValue
+                ? (uint)(textColor.Value.R | (textColor.Value.G << 8) | (textColor.Value.B << 16))
+                : DwmwaColorDefault;
+            _ = DwmSetWindowAttribute(hwnd, DwmwaTextColor, ref textRef, sizeof(uint));
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         private struct WindowPos
