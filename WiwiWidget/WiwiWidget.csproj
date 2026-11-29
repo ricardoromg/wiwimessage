@@ -8,9 +8,17 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <AssemblyName>WiwiWidget</AssemblyName>
+    <AssemblyName>Wiwimessage</AssemblyName>
+    <Product>Wiwimessage</Product>
+    <Title>Wiwimessage</Title>
     <RootNamespace>WiwiWidget</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <EmbeddedResource Include="Assets\logo.png" />
+  </ItemGroup>
 
 </Project>
