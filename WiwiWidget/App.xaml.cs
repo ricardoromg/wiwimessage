@@ -115,17 +115,7 @@ namespace WiwiWidget
             _widgetWindow.OpenSettingsRequested += OpenSettings;
             _widgetWindow.QuitRequested += QuitApp;
 
-            _trayService.TrayLeftClicked += () => Dispatcher.InvokeAsync(() =>
-            {
-                if (_config.ShowDesktopWidget)
-                {
-                    _widgetWindow?.RestoreVisible();
-                }
-                else
-                {
-                    OpenSettings();
-                }
-            });
+            _trayService.TrayLeftClicked += () => Dispatcher.InvokeAsync(OpenSettings);
             _trayService.OpenSettingsRequested += () => Dispatcher.InvokeAsync(OpenSettings);
             _trayService.RefreshRequested += () => Dispatcher.InvokeAsync(RefreshNow);
             _trayService.CopyMessageRequested += () => Dispatcher.InvokeAsync(CopyLastMessage);
