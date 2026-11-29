@@ -255,7 +255,8 @@
         </Grid.RowDefinitions>
 
         <!-- Persistent Live Preview -->
-        <Border Grid.Row="0"
+        <Border x:Name="PreviewBackdrop"
+                Grid.Row="0"
                 Margin="16,14,16,8"
                 CornerRadius="12"
                 Padding="14,12"

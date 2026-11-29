@@ -53,6 +53,7 @@ namespace WiwiWidget.Views
 
             PopulateFonts(currentConfig.FontFamily);
             LoadValues(currentConfig);
+            TryLoadWallpaperBackdrop();
 
             _updatingUi = false;
             UpdateHttpWarning();
@@ -61,6 +62,37 @@ namespace WiwiWidget.Views
 
             SourceInitialized += (_, _) => ApplySettingsTheme(force: true);
             Closed += OnWindowClosed;
+        }
+
+        private void TryLoadWallpaperBackdrop()
+        {
+            try
+            {
+                string? wallpaperPath = DesktopPinning.GetDesktopWallpaperPath();
+                if (string.IsNullOrWhiteSpace(wallpaperPath))
+                {
+                    return;
+                }
+
+                var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bitmap.DecodePixelWidth = 600;
+                bitmap.UriSource = new Uri(wallpaperPath, UriKind.Absolute);
+                bitmap.EndInit();
+                bitmap.Freeze();
+
+                PreviewBackdrop.Background = new ImageBrush(bitmap)
+                {
+                    Stretch = Stretch.UniformToFill,
+                    AlignmentX = AlignmentX.Center,
+                    AlignmentY = AlignmentY.Center,
+                };
+            }
+            catch
+            {
+                // Keep default gradient backdrop if wallpaper cannot be decoded.
+            }
         }
 
         private void PopulateFonts(string selectedFont)
