@@ -1,6 +1,7 @@
 using System;
+using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
-using WiwiWidget.Services;
 using Drawing = System.Drawing;
 using Drawing2D = System.Drawing.Drawing2D;
 using Forms = System.Windows.Forms;
@@ -9,17 +10,22 @@ namespace WiwiWidget.Services
 {
     public sealed class TrayService : IDisposable
     {
+        private const string LogoResourceName = "WiwiWidget.Assets.logo.png";
+
         private readonly Forms.NotifyIcon _notifyIcon;
         private readonly Forms.ContextMenuStrip _menu;
+        private readonly Forms.ToolStripMenuItem _showWidgetItem;
         private readonly Forms.ToolStripMenuItem _lockItem;
         private readonly Forms.ToolStripMenuItem _startupItem;
+        private readonly Drawing.Bitmap? _baseLogo;
         private Drawing.Icon? _currentIcon;
         private bool _disposed;
 
-        public event Action? ShowWidgetRequested;
+        public event Action? TrayLeftClicked;
         public event Action? OpenSettingsRequested;
         public event Action? RefreshRequested;
         public event Action? CopyMessageRequested;
+        public event Action<bool>? ShowWidgetToggled;
         public event Action<bool>? LockToggled;
         public event Action<bool>? StartupToggled;
         public event Action? ResetPositionRequested;
@@ -27,6 +33,7 @@ namespace WiwiWidget.Services
 
         public TrayService()
         {
+            _baseLogo = LoadEmbeddedLogo();
             _menu = new Forms.ContextMenuStrip();
 
             var settingsItem = new Forms.ToolStripMenuItem("Settings...");
@@ -37,6 +44,9 @@ namespace WiwiWidget.Services
 
             var copyItem = new Forms.ToolStripMenuItem("Copy Last Message");
             copyItem.Click += (_, _) => CopyMessageRequested?.Invoke();
+
+            _showWidgetItem = new Forms.ToolStripMenuItem("Show Desktop Widget") { CheckOnClick = true, Checked = true };
+            _showWidgetItem.Click += (_, _) => ShowWidgetToggled?.Invoke(_showWidgetItem.Checked);
 
             _lockItem = new Forms.ToolStripMenuItem("Lock Position") { CheckOnClick = true };
             _lockItem.Click += (_, _) => LockToggled?.Invoke(_lockItem.Checked);
@@ -54,6 +64,7 @@ namespace WiwiWidget.Services
             _menu.Items.Add(refreshItem);
             _menu.Items.Add(copyItem);
             _menu.Items.Add(new Forms.ToolStripSeparator());
+            _menu.Items.Add(_showWidgetItem);
             _menu.Items.Add(_lockItem);
             _menu.Items.Add(_startupItem);
             _menu.Items.Add(resetPosItem);
@@ -65,7 +76,7 @@ namespace WiwiWidget.Services
             _notifyIcon = new Forms.NotifyIcon
             {
                 Icon = _currentIcon,
-                Text = "WiwiWidget",
+                Text = "Wiwimessage",
                 ContextMenuStrip = _menu,
                 Visible = true,
             };
@@ -74,7 +85,7 @@ namespace WiwiWidget.Services
             {
                 if (e.Button == Forms.MouseButtons.Left)
                 {
-                    ShowWidgetRequested?.Invoke();
+                    TrayLeftClicked?.Invoke();
                 }
             };
         }
@@ -92,18 +103,19 @@ namespace WiwiWidget.Services
             _notifyIcon.Icon = newIcon;
             oldIcon?.Dispose();
 
-            string tooltip = $"WiwiWidget — {detail}";
+            string tooltip = $"Wiwimessage — {detail}";
             // WinForms NotifyIcon.Text throws ArgumentOutOfRangeException if > 63 chars.
             _notifyIcon.Text = tooltip.Length > 63 ? tooltip[..62] + "…" : tooltip;
         }
 
-        public void SyncMenuState(bool isLocked, bool startWithWindows)
+        public void SyncMenuState(bool showDesktopWidget, bool isLocked, bool startWithWindows)
         {
             if (_disposed)
             {
                 return;
             }
 
+            _showWidgetItem.Checked = showDesktopWidget;
             _lockItem.Checked = isLocked;
             _startupItem.Checked = startWithWindows;
         }
@@ -115,7 +127,7 @@ namespace WiwiWidget.Services
                 return;
             }
 
-            string safeTitle = string.IsNullOrWhiteSpace(title) ? "WiwiWidget" : title.Trim();
+            string safeTitle = string.IsNullOrWhiteSpace(title) ? "Wiwimessage" : title.Trim();
             if (safeTitle.Length > 60)
             {
                 safeTitle = safeTitle[..59] + "…";
@@ -130,36 +142,62 @@ namespace WiwiWidget.Services
             _notifyIcon.ShowBalloonTip(5000, safeTitle, safeBody, Forms.ToolTipIcon.None);
         }
 
+        private static Drawing.Bitmap? LoadEmbeddedLogo()
+        {
+            try
+            {
+                using Stream? stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(LogoResourceName);
+                if (stream is null)
+                {
+                    return null;
+                }
+
+                using var img = Drawing.Image.FromStream(stream);
+                return new Drawing.Bitmap(img);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool DestroyIcon(IntPtr hIcon);
 
-        private static Drawing.Icon CreateStatusIcon(ConnectionState state)
+        private Drawing.Icon CreateStatusIcon(ConnectionState state)
         {
             using var bitmap = new Drawing.Bitmap(32, 32);
             using (Drawing.Graphics g = Drawing.Graphics.FromImage(bitmap))
             {
-                g.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias;
+                g.SmoothingMode = Drawing2D.SmoothingMode.HighQuality;
+                g.InterpolationMode = Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = Drawing2D.PixelOffsetMode.HighQuality;
                 g.Clear(Drawing.Color.Transparent);
 
-                // Rounded dark slate badge
-                using var bgBrush = new Drawing.SolidBrush(Drawing.Color.FromArgb(245, 32, 36, 46));
-                using var borderPen = new Drawing.Pen(Drawing.Color.FromArgb(180, 255, 255, 255), 1.5f);
-                using Drawing2D.GraphicsPath path = CreateRoundedRect(new Drawing.RectangleF(2, 2, 27, 27), 7);
-                g.FillPath(bgBrush, path);
-                g.DrawPath(borderPen, path);
-
-                // Stylized "W" glyph
-                using var font = new Drawing.Font("Segoe UI", 13f, Drawing.FontStyle.Bold, Drawing.GraphicsUnit.Pixel);
-                using var textBrush = new Drawing.SolidBrush(Drawing.Color.White);
-                using var sf = new Drawing.StringFormat
+                if (_baseLogo is not null)
                 {
-                    Alignment = Drawing.StringAlignment.Center,
-                    LineAlignment = Drawing.StringAlignment.Center,
-                };
-                g.DrawString("W", font, textBrush, new Drawing.RectangleF(2, 3, 27, 26), sf);
+                    g.DrawImage(_baseLogo, 0, 0, 32, 32);
+                }
+                else
+                {
+                    using var bgBrush = new Drawing.SolidBrush(Drawing.Color.FromArgb(245, 32, 36, 46));
+                    using var borderPen = new Drawing.Pen(Drawing.Color.FromArgb(180, 255, 255, 255), 1.5f);
+                    using Drawing2D.GraphicsPath path = CreateRoundedRect(new Drawing.RectangleF(2, 2, 27, 27), 7);
+                    g.FillPath(bgBrush, path);
+                    g.DrawPath(borderPen, path);
 
-                // Status dot in bottom-right corner
+                    using var font = new Drawing.Font("Segoe UI", 13f, Drawing.FontStyle.Bold, Drawing.GraphicsUnit.Pixel);
+                    using var textBrush = new Drawing.SolidBrush(Drawing.Color.White);
+                    using var sf = new Drawing.StringFormat
+                    {
+                        Alignment = Drawing.StringAlignment.Center,
+                        LineAlignment = Drawing.StringAlignment.Center,
+                    };
+                    g.DrawString("W", font, textBrush, new Drawing.RectangleF(2, 3, 27, 26), sf);
+                }
+
+                // Live status dot in bottom-right corner
                 Drawing.Color dotColor = state switch
                 {
                     ConnectionState.Connected => Drawing.Color.FromArgb(52, 211, 153),
@@ -168,7 +206,7 @@ namespace WiwiWidget.Services
                     _ => Drawing.Color.FromArgb(156, 163, 175),
                 };
 
-                using var dotRing = new Drawing.SolidBrush(Drawing.Color.FromArgb(255, 24, 28, 36));
+                using var dotRing = new Drawing.SolidBrush(Drawing.Color.FromArgb(230, 24, 28, 36));
                 using var dotBrush = new Drawing.SolidBrush(dotColor);
                 g.FillEllipse(dotRing, 19, 19, 12, 12);
                 g.FillEllipse(dotBrush, 21, 21, 8, 8);
@@ -211,6 +249,7 @@ namespace WiwiWidget.Services
             _menu.Dispose();
             _currentIcon?.Dispose();
             _currentIcon = null;
+            _baseLogo?.Dispose();
         }
     }
 }
