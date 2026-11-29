@@ -478,7 +478,7 @@
 
                         <Separator Margin="0,2,0,4" Background="{DynamicResource DividerBrush}" />
 
-                        <TextBlock Text="Card Style" Style="{StaticResource SectionHeader}" />
+                        <TextBlock Text="Widget Style" Style="{StaticResource SectionHeader}" />
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -488,7 +488,7 @@
 
                             <StackPanel Grid.Column="0">
                                 <Grid>
-                                    <TextBlock Text="Card Opacity" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Widget Opacity" Style="{StaticResource FieldLabel}" />
                                     <TextBlock x:Name="OpacityValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
                                 </Grid>
                                 <Slider x:Name="OpacitySlider"
@@ -623,7 +623,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <Grid>
-                                    <TextBlock Text="Card Width" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Widget Width" Style="{StaticResource FieldLabel}" />
                                     <TextBlock x:Name="WidthValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
                                 </Grid>
                                 <Slider x:Name="WidthSlider"
@@ -635,7 +635,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <Grid>
-                                    <TextBlock Text="Card Padding" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Widget Padding" Style="{StaticResource FieldLabel}" />
                                     <TextBlock x:Name="PaddingValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
                                 </Grid>
                                 <Slider x:Name="PaddingSlider"
