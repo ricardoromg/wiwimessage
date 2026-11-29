@@ -17,7 +17,6 @@ namespace WiwiWidget.Views
 {
     public partial class SettingsWindow : Window
     {
-        private static readonly Brush DefaultBorderBrush = new SolidColorBrush(Color.FromRgb(203, 213, 225));
         private static readonly Brush ErrorBorderBrush = new SolidColorBrush(Color.FromRgb(220, 38, 38));
 
         private readonly NtfyStreamService _streamService;
@@ -29,6 +28,7 @@ namespace WiwiWidget.Views
         private CancellationTokenSource? _testCts;
         private bool _syncingToken;
         private bool _updatingUi = true;
+        private string? _lastThemeKey;
 
         private string _lastValidBgHex = AppConfig.DefaultBackgroundHex;
         private string _lastValidTextHex = AppConfig.DefaultTextHex;
@@ -59,6 +59,7 @@ namespace WiwiWidget.Views
             UpdateColorSwatches();
             UpdatePreview();
 
+            SourceInitialized += (_, _) => ApplySettingsTheme(force: true);
             Closed += OnWindowClosed;
         }
 
@@ -350,12 +351,12 @@ namespace WiwiWidget.Views
             UpdateSingleSwatch(BorderColorHexBox, BorderColorSwatch, ref _lastValidBorderHex);
         }
 
-        private static void UpdateSingleSwatch(TextBox box, Button swatch, ref string lastValidHex)
+        private void UpdateSingleSwatch(TextBox box, Button swatch, ref string lastValidHex)
         {
             if (AppConfig.TryParseHexColor(box.Text, out byte r, out byte g, out byte b))
             {
                 lastValidHex = $"#{r:X2}{g:X2}{b:X2}";
-                box.BorderBrush = DefaultBorderBrush;
+                box.ClearValue(BorderBrushProperty);
                 swatch.Background = new SolidColorBrush(Color.FromRgb(r, g, b));
             }
             else
@@ -487,6 +488,8 @@ namespace WiwiWidget.Views
             };
 
             byte alpha = (byte)Math.Round(opacity * 255);
+            ApplySettingsTheme(force: false);
+
             if (UseCustomColorsCheck.IsChecked == true)
             {
                 AppConfig.TryParseHexColor(_lastValidBgHex, out byte bgR, out byte bgG, out byte bgB);
@@ -528,6 +531,152 @@ namespace WiwiWidget.Views
                 PreviewTimeText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
                 PreviewMessageText.Foreground = new SolidColorBrush(Color.FromRgb(248, 250, 252));
             }
+        }
+
+        private static double GetLuminance(Color c) => (0.299 * c.R) + (0.587 * c.G) + (0.114 * c.B);
+
+        private static Color Blend(Color a, Color b, double t)
+        {
+            t = Math.Clamp(t, 0.0, 1.0);
+            byte r = (byte)Math.Round(a.R + ((b.R - a.R) * t));
+            byte g = (byte)Math.Round(a.G + ((b.G - a.G) * t));
+            byte bl = (byte)Math.Round(a.B + ((b.B - a.B) * t));
+            return Color.FromRgb(r, g, bl);
+        }
+
+        private void ApplySettingsTheme(bool force)
+        {
+            bool useCustom = UseCustomColorsCheck.IsChecked == true;
+            string theme = GetSelectedTag(ThemeCombo, "Auto");
+            string themeKey = useCustom
+                ? $"custom:{_lastValidBgHex}:{_lastValidTextHex}:{_lastValidBorderHex}"
+                : $"preset:{theme}:{DesktopPinning.IsSystemLightTheme()}";
+
+            if (!force && string.Equals(_lastThemeKey, themeKey, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _lastThemeKey = themeKey;
+
+            if (useCustom)
+            {
+                AppConfig.TryParseHexColor(_lastValidBgHex, out byte bgR, out byte bgG, out byte bgB);
+                AppConfig.TryParseHexColor(_lastValidTextHex, out byte txtR, out byte txtG, out byte txtB);
+                AppConfig.TryParseHexColor(_lastValidBorderHex, out byte bdrR, out byte bdrG, out byte bdrB);
+
+                Color bg = Color.FromRgb(bgR, bgG, bgB);
+                Color txt = Color.FromRgb(txtR, txtG, txtB);
+                Color accent = Color.FromRgb(bdrR, bdrG, bdrB);
+                bool dark = GetLuminance(bg) < 140.0;
+
+                Color winBg = bg;
+                Color surfaceBg = dark ? Blend(bg, Colors.White, 0.06) : Blend(bg, Colors.White, 0.55);
+                Color footerBg = dark ? Blend(bg, Colors.Black, 0.16) : Blend(bg, Colors.Black, 0.05);
+                Color inputBg = dark ? Blend(bg, Colors.White, 0.11) : Blend(bg, Colors.White, 0.80);
+                Color buttonBg = dark ? Blend(bg, Colors.White, 0.14) : Blend(bg, Colors.White, 0.65);
+                Color buttonHover = dark ? Blend(bg, Colors.White, 0.20) : Blend(bg, Colors.Black, 0.06);
+                Color tabInactive = dark ? Blend(bg, Colors.Black, 0.12) : Blend(bg, Colors.Black, 0.06);
+                Color borderStroke = Blend(bg, accent, 0.45);
+                Color divider = Blend(bg, accent, 0.25);
+                Color secondaryTxt = Blend(txt, bg, 0.16);
+                Color mutedTxt = Blend(txt, bg, 0.34);
+
+                Color accentBg = Blend(accent, bg, dark ? 0.15 : 0.08);
+                Color accentTxt = GetLuminance(accentBg) >= 145.0
+                    ? Color.FromRgb(15, 23, 42)
+                    : Color.FromRgb(255, 255, 255);
+
+                DesktopPinning.SetTitleBarTheme(this, dark, winBg, txt);
+                SetPaletteBrushes(
+                    winBg, surfaceBg, footerBg, inputBg, buttonBg, buttonHover,
+                    tabInactive, borderStroke, divider, txt, secondaryTxt, mutedTxt,
+                    accentBg, accentTxt);
+                return;
+            }
+
+            bool useDark = theme switch
+            {
+                "Dark" => true,
+                "Light" => false,
+                _ => !DesktopPinning.IsSystemLightTheme(),
+            };
+
+            DesktopPinning.SetTitleBarTheme(this, useDark);
+
+            if (useDark)
+            {
+                SetPaletteBrushes(
+                    winBg: Color.FromRgb(20, 22, 28),
+                    surfaceBg: Color.FromRgb(28, 31, 40),
+                    footerBg: Color.FromRgb(24, 27, 35),
+                    inputBg: Color.FromRgb(36, 40, 52),
+                    buttonBg: Color.FromRgb(42, 47, 61),
+                    buttonHover: Color.FromRgb(54, 60, 77),
+                    tabInactive: Color.FromRgb(24, 27, 35),
+                    borderStroke: Color.FromRgb(58, 65, 82),
+                    divider: Color.FromRgb(46, 52, 66),
+                    primaryTxt: Color.FromRgb(241, 245, 249),
+                    secondaryTxt: Color.FromRgb(203, 213, 225),
+                    mutedTxt: Color.FromRgb(148, 163, 184),
+                    accentBg: Color.FromRgb(37, 99, 235),
+                    accentTxt: Color.FromRgb(255, 255, 255));
+            }
+            else
+            {
+                SetPaletteBrushes(
+                    winBg: Color.FromRgb(248, 250, 252),
+                    surfaceBg: Color.FromRgb(255, 255, 255),
+                    footerBg: Color.FromRgb(241, 245, 249),
+                    inputBg: Color.FromRgb(255, 255, 255),
+                    buttonBg: Color.FromRgb(255, 255, 255),
+                    buttonHover: Color.FromRgb(226, 232, 240),
+                    tabInactive: Color.FromRgb(226, 232, 240),
+                    borderStroke: Color.FromRgb(203, 213, 225),
+                    divider: Color.FromRgb(226, 232, 240),
+                    primaryTxt: Color.FromRgb(15, 23, 42),
+                    secondaryTxt: Color.FromRgb(51, 65, 85),
+                    mutedTxt: Color.FromRgb(71, 85, 105),
+                    accentBg: Color.FromRgb(37, 99, 235),
+                    accentTxt: Color.FromRgb(255, 255, 255));
+            }
+        }
+
+        private void SetPaletteBrushes(
+            Color winBg,
+            Color surfaceBg,
+            Color footerBg,
+            Color inputBg,
+            Color buttonBg,
+            Color buttonHover,
+            Color tabInactive,
+            Color borderStroke,
+            Color divider,
+            Color primaryTxt,
+            Color secondaryTxt,
+            Color mutedTxt,
+            Color accentBg,
+            Color accentTxt)
+        {
+            Resources["WinBgBrush"] = new SolidColorBrush(winBg);
+            Resources["SurfaceBgBrush"] = new SolidColorBrush(surfaceBg);
+            Resources["FooterBgBrush"] = new SolidColorBrush(footerBg);
+            Resources["InputBgBrush"] = new SolidColorBrush(inputBg);
+            Resources["ButtonBgBrush"] = new SolidColorBrush(buttonBg);
+            Resources["ButtonHoverBrush"] = new SolidColorBrush(buttonHover);
+            Resources["TabInactiveBrush"] = new SolidColorBrush(tabInactive);
+            Resources["BorderStrokeBrush"] = new SolidColorBrush(borderStroke);
+            Resources["DividerBrush"] = new SolidColorBrush(divider);
+            Resources["PrimaryTextBrush"] = new SolidColorBrush(primaryTxt);
+            Resources["SecondaryTextBrush"] = new SolidColorBrush(secondaryTxt);
+            Resources["MutedTextBrush"] = new SolidColorBrush(mutedTxt);
+            Resources["AccentBgBrush"] = new SolidColorBrush(accentBg);
+            Resources["AccentTextBrush"] = new SolidColorBrush(accentTxt);
+
+            Resources[SystemColors.WindowBrushKey] = new SolidColorBrush(inputBg);
+            Resources[SystemColors.WindowTextBrushKey] = new SolidColorBrush(primaryTxt);
+            Resources[SystemColors.ControlBrushKey] = new SolidColorBrush(buttonBg);
+            Resources[SystemColors.ControlTextBrushKey] = new SolidColorBrush(primaryTxt);
         }
 
         private async void OnTestConnectionClick(object sender, RoutedEventArgs e)
