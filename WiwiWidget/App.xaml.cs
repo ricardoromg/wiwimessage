@@ -15,11 +15,14 @@ namespace WiwiWidget
 
         private Mutex? _instanceMutex;
         private ConfigService? _configService;
+        private HistoryService? _historyService;
         private StartupService? _startupService;
         private NtfyStreamService? _streamService;
+        private ToastService? _toastService;
         private TrayService? _trayService;
         private WidgetWindow? _widgetWindow;
         private SettingsWindow? _settingsWindow;
+        private CancellationTokenSource? _historySyncCts;
         private AppConfig _config = new();
         private string? _smokeTestDir;
 
@@ -63,11 +66,15 @@ namespace WiwiWidget
             SessionEnding += (_, _) => CleanupResources();
 
             _configService = new ConfigService(configDirOverride);
+            _historyService = new HistoryService(configDirOverride);
             _startupService = new StartupService();
             _streamService = new NtfyStreamService();
+            _toastService = new ToastService(skipRegistration: smokeTest);
             _trayService = new TrayService();
 
             _config = _configService.Load();
+            _historyService.Load(_config.ServerUrl, _config.Topic);
+            _historyService.SeedFromCachedLastMessage(_config);
             bool startWithWindows = _startupService.IsEnabled();
 
             _widgetWindow = new WidgetWindow(_config);
@@ -93,6 +100,7 @@ namespace WiwiWidget
             }
 
             _streamService.StartOrRestart(_config);
+            TriggerHistorySyncInBackground();
 
             if (string.IsNullOrWhiteSpace(_config.Topic))
             {
@@ -113,10 +121,12 @@ namespace WiwiWidget
             _widgetWindow.LockToggled += ToggleLock;
             _widgetWindow.StartupToggled += ToggleStartup;
             _widgetWindow.ResetPositionRequested += ResetPosition;
+            _widgetWindow.OpenHistoryRequested += () => OpenSettings(openHistoryTab: true);
             _widgetWindow.OpenSettingsRequested += OpenSettings;
             _widgetWindow.QuitRequested += QuitApp;
 
             _trayService.TrayLeftClicked += () => Dispatcher.InvokeAsync(OpenSettings);
+            _trayService.OpenHistoryRequested += () => Dispatcher.InvokeAsync(() => OpenSettings(openHistoryTab: true));
             _trayService.OpenSettingsRequested += () => Dispatcher.InvokeAsync(OpenSettings);
             _trayService.RefreshRequested += () => Dispatcher.InvokeAsync(RefreshNow);
             _trayService.CopyMessageRequested += () => Dispatcher.InvokeAsync(CopyLastMessage);
@@ -153,16 +163,29 @@ namespace WiwiWidget
             _config.LastMessageUnixTime = msg.Time > 0 ? msg.Time : DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
             _widgetWindow?.DisplayMessage(text, msg.Title, _config.LastMessageUnixTime, animate: args.ShouldNotify);
+            _historyService?.AddOrUpdate(_config.ServerUrl, _config.Topic, msg);
 
             if (args.ShouldNotify && _config.NotificationsEnabled)
             {
                 string notifTitle = !string.IsNullOrWhiteSpace(msg.Title)
                     ? $"{_config.NotificationTitle} — {msg.Title}"
                     : _config.NotificationTitle;
-                _trayService?.ShowNotification(notifTitle, text);
+                SendSystemNotification(notifTitle, text);
             }
 
             SaveConfigInBackground();
+        }
+
+        private void SendSystemNotification(string title, string body)
+        {
+            if (_toastService is not null)
+            {
+                _toastService.ShowNotification(title, body, (t, b) => _trayService?.ShowNotification(t, b));
+            }
+            else
+            {
+                _trayService?.ShowNotification(title, body);
+            }
         }
 
         private void OnWidgetPositionChanged(double left, double top)
@@ -192,6 +215,45 @@ namespace WiwiWidget
         private void RefreshNow()
         {
             _streamService?.ForceRefresh();
+            TriggerHistorySyncInBackground();
+        }
+
+        private void TriggerHistorySyncInBackground()
+        {
+            if (_streamService is null || _historyService is null || string.IsNullOrWhiteSpace(_config.Topic))
+            {
+                return;
+            }
+
+            _historySyncCts?.Cancel();
+            _historySyncCts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _historySyncCts = cts;
+
+            string serverUrl = _config.ServerUrl;
+            string topic = _config.Topic;
+            string token = _config.AccessToken;
+            NtfyStreamService streamService = _streamService;
+            HistoryService historyService = _historyService;
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    HistoryFetchResult result = await streamService
+                        .FetchHistoryAsync(serverUrl, topic, token, cts.Token)
+                        .ConfigureAwait(false);
+
+                    if (result.Success && !cts.IsCancellationRequested)
+                    {
+                        historyService.MergeBatch(serverUrl, topic, result.Messages);
+                    }
+                }
+                catch
+                {
+                    // Best-effort background sync.
+                }
+            }, cts.Token);
         }
 
         private void ToggleShowWidget(bool showDesktopWidget)
@@ -248,16 +310,28 @@ namespace WiwiWidget
             _widgetWindow?.ResetToDefaultPosition();
         }
 
-        private void OpenSettings()
+        private void OpenSettings() => OpenSettings(openHistoryTab: false);
+
+        private void OpenSettings(bool openHistoryTab)
         {
-            if (_streamService is null || _startupService is null)
+            if (_streamService is null || _startupService is null || _historyService is null)
             {
                 return;
             }
 
             if (_settingsWindow is not null)
             {
+                if (_settingsWindow.WindowState == WindowState.Minimized)
+                {
+                    _settingsWindow.WindowState = WindowState.Normal;
+                }
+
                 _settingsWindow.Activate();
+                if (openHistoryTab)
+                {
+                    _settingsWindow.SelectHistoryTab();
+                }
+
                 return;
             }
 
@@ -265,7 +339,9 @@ namespace WiwiWidget
                 _config,
                 _streamService,
                 _startupService,
-                (title, body) => _trayService?.ShowNotification(title, body));
+                _historyService,
+                SendSystemNotification,
+                openHistoryTab);
             _settingsWindow = dialog;
             dialog.Closed += (_, _) => _settingsWindow = null;
 
@@ -315,10 +391,19 @@ namespace WiwiWidget
                 if (connectionChanged)
                 {
                     _widgetWindow?.RestoreCachedMessage(_config);
+                    _historySyncCts?.Cancel();
+                    _ = dialog.KeepHistoryOnConnectionChange
+                        ? _historyService.UpdateConnectionKeepHistoryAsync(_config.ServerUrl, _config.Topic)
+                        : _historyService.ResetForConnectionAsync(_config.ServerUrl, _config.Topic);
                 }
 
                 SaveConfigInBackground();
                 _streamService.StartOrRestart(_config);
+
+                if (connectionChanged)
+                {
+                    TriggerHistorySyncInBackground();
+                }
             }
         }
 
@@ -357,8 +442,15 @@ namespace WiwiWidget
 
         private void CleanupResources()
         {
+            _historySyncCts?.Cancel();
+            _historySyncCts?.Dispose();
+            _historySyncCts = null;
+
             _streamService?.Dispose();
             _streamService = null;
+
+            _historyService?.Dispose();
+            _historyService = null;
 
             _trayService?.Dispose();
             _trayService = null;
