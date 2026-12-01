@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using WiwiWidget.Interop;
 using WiwiWidget.Models;
@@ -17,9 +18,12 @@ namespace WiwiWidget.Views
         private const double ShadowPadding = 16.0;
 
         private readonly DropShadowEffect _cardShadow;
+        private readonly DispatcherTimer _timestampTimer;
         private HwndSourceHook? _desktopHook;
         private AppConfig _config;
         private bool _isLocked;
+        private long? _currentMessageUnixTime;
+        private string? _lastTimestampTooltip;
 
         public event Action<double, double>? PositionChanged;
         public event Action? CopyMessageRequested;
@@ -27,6 +31,7 @@ namespace WiwiWidget.Views
         public event Action<bool>? LockToggled;
         public event Action<bool>? StartupToggled;
         public event Action? ResetPositionRequested;
+        public event Action? OpenHistoryRequested;
         public event Action? OpenSettingsRequested;
         public event Action? QuitRequested;
 
@@ -35,6 +40,13 @@ namespace WiwiWidget.Views
             InitializeComponent();
             _cardShadow = CardShadow;
             _config = config.Clone();
+
+            _timestampTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(30),
+            };
+            _timestampTimer.Tick += OnTimestampTimerTick;
+            _timestampTimer.Start();
 
             SourceInitialized += OnSourceInitialized;
             Closed += OnWindowClosed;
@@ -53,10 +65,17 @@ namespace WiwiWidget.Views
 
         private void OnWindowClosed(object? sender, EventArgs e)
         {
+            _timestampTimer.Stop();
+            _timestampTimer.Tick -= OnTimestampTimerTick;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             DesktopPinning.DetachDesktopPinning(this, _desktopHook);
             _desktopHook = null;
+        }
+
+        private void OnTimestampTimerTick(object? sender, EventArgs e)
+        {
+            RefreshTimestamp();
         }
 
         public void ApplyConfig(AppConfig config, bool startWithWindows)
@@ -100,7 +119,7 @@ namespace WiwiWidget.Views
             MessageTitleText.FontStyle = config.IsItalic ? FontStyles.Italic : FontStyles.Normal;
             MessageTitleText.TextAlignment = ParseTextAlignment(config.TextAlignment);
 
-            UpdateHeaderVisibilityAndPadding();
+            RefreshTimestamp();
             ApplyTheme();
         }
 
@@ -149,8 +168,8 @@ namespace WiwiWidget.Views
             MessageText.Text = string.IsNullOrEmpty(text) ? "(empty message)" : text;
             MessageText.Opacity = 1.0;
 
-            TimestampText.Text = FormatTimestamp(unixTime);
-            UpdateHeaderVisibilityAndPadding();
+            _currentMessageUnixTime = unixTime;
+            RefreshTimestamp();
 
             if (animate)
             {
@@ -168,7 +187,21 @@ namespace WiwiWidget.Views
             MessageTitleText.Text = string.Empty;
             MessageText.Text = text;
             MessageText.Opacity = 0.68;
-            TimestampText.Text = string.Empty;
+            _currentMessageUnixTime = null;
+            RefreshTimestamp();
+        }
+
+        public void RefreshTimestamp()
+        {
+            TimestampText.Text = TimestampFormatter.FormatDisplay(_currentMessageUnixTime, _config.TimestampFormat);
+
+            string? tooltip = TimestampFormatter.FormatExactTooltip(_currentMessageUnixTime);
+            if (!string.Equals(_lastTimestampTooltip, tooltip, StringComparison.Ordinal))
+            {
+                _lastTimestampTooltip = tooltip;
+                TimestampText.ToolTip = tooltip;
+            }
+
             UpdateHeaderVisibilityAndPadding();
         }
 
@@ -331,26 +364,6 @@ namespace WiwiWidget.Views
             };
         }
 
-        private static string FormatTimestamp(long? unixTime)
-        {
-            if (!unixTime.HasValue || unixTime.Value <= 0)
-            {
-                return string.Empty;
-            }
-
-            try
-            {
-                DateTime local = DateTimeOffset.FromUnixTimeSeconds(unixTime.Value).LocalDateTime;
-                return local.Date == DateTime.Now.Date
-                    ? local.ToString("HH:mm")
-                    : local.ToString("MMM d, HH:mm");
-            }
-            catch
-            {
-                return string.Empty;
-            }
-        }
-
         private void OnCardMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (_isLocked || e.ButtonState != MouseButtonState.Pressed)
@@ -395,6 +408,7 @@ namespace WiwiWidget.Views
         private void OnLockMenuClick(object sender, RoutedEventArgs e) => LockToggled?.Invoke(LockMenuItem.IsChecked);
         private void OnStartupMenuClick(object sender, RoutedEventArgs e) => StartupToggled?.Invoke(StartupMenuItem.IsChecked);
         private void OnResetPositionClick(object sender, RoutedEventArgs e) => ResetPositionRequested?.Invoke();
+        private void OnHistoryClick(object sender, RoutedEventArgs e) => OpenHistoryRequested?.Invoke();
         private void OnSettingsClick(object sender, RoutedEventArgs e) => OpenSettingsRequested?.Invoke();
         private void OnQuitClick(object sender, RoutedEventArgs e) => QuitRequested?.Invoke();
     }

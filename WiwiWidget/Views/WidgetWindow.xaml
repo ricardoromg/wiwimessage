@@ -24,6 +24,7 @@
             <MenuItem x:Name="StartupMenuItem" Header="Start with Windows" IsCheckable="True" Click="OnStartupMenuClick" />
             <MenuItem Header="Reset Position" Click="OnResetPositionClick" />
             <Separator />
+            <MenuItem Header="Message History..." Click="OnHistoryClick" />
             <MenuItem Header="Settings..." Click="OnSettingsClick" />
             <MenuItem Header="Quit" Click="OnQuitClick" />
         </ContextMenu>
