@@ -15,7 +15,7 @@
 </div>
 
 > [!TIP]
-> **Ready to try it?** Grab the latest standalone `Wiwimessage.exe` from the **[Latest Release](https://github.com/ricardoromg/wiwimessage/releases/latest)** — no installation required.
+> **Ready to try it?** Grab `Wiwimessage-standalone.exe` (or `Wiwimessage-lite.exe` if you already have the .NET 9 Desktop Runtime) from the **[Latest Release](https://github.com/ricardoromg/wiwimessage/releases/latest)** — no installation required.
 
 ---
 
@@ -37,7 +37,7 @@
 
 ## Quick Start
 
-1. Download `Wiwimessage.exe` from the [Latest Release](https://github.com/ricardoromg/wiwimessage/releases/latest) and run it.
+1. Download `Wiwimessage-standalone.exe` (recommended) or `Wiwimessage-lite.exe` from the [Latest Release](https://github.com/ricardoromg/wiwimessage/releases/latest) and run it.
 2. On first launch, **Settings** opens automatically:
    - Enter your `ntfy` **Server URL** (defaults to `https://ntfy.sh`), **Topic**, and optional **Access Token**.
    - Click **Test Connection** to verify, customize the look in **Appearance** and **Text & Layout**, and click **Save**.
@@ -58,17 +58,25 @@
 - Windows 10 or 11
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
 
+### Local Commit-Stamped Build (Recommended for Testing)
+
+Run `.\build.ps1` from the repository root to create a single-file `builds\Wiwimessage-<commit>.exe` stamped with the current version and 7-character Git commit hash (without overwriting previous builds):
+
+```powershell
+.\build.ps1
+```
+
 ### Build
 
 ```powershell
 dotnet build WiwiWidget/WiwiWidget.csproj -c Release
 ```
 
-The compiled executable is output to `WiwiWidget\bin\Release\net9.0-windows\Wiwimessage.exe`.
+The compiled executable is output to `WiwiWidget\bin\Release\net9.0-windows10.0.19041.0\Wiwimessage.exe`.
 
 ### Publish a Single-File `.exe`
 
-Framework-dependent (smaller ~360 KB `.exe`, requires .NET 9 Desktop Runtime):
+Framework-dependent (smaller build, requires .NET 9 Desktop Runtime):
 
 ```powershell
 dotnet publish WiwiWidget/WiwiWidget.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
@@ -80,7 +88,7 @@ Self-contained (no .NET runtime required on the target PC):
 dotnet publish WiwiWidget/WiwiWidget.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
 ```
 
-Output path: `WiwiWidget\bin\Release\net9.0-windows\win-x64\publish\Wiwimessage.exe`.
+Output path: `WiwiWidget\bin\Release\net9.0-windows10.0.19041.0\win-x64\publish\Wiwimessage.exe`.
 
 ---
 
