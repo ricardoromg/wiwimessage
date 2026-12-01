@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -24,12 +25,14 @@ namespace WiwiWidget.Services
     public sealed record StreamStatusEventArgs(ConnectionState State, string Detail);
     public sealed record NtfyMessageReceivedEventArgs(NtfyMessage Message, bool ShouldNotify);
     public sealed record ConnectionTestResult(bool Success, string Summary, NtfyMessage? LatestMessage);
+    public sealed record HistoryFetchResult(bool Success, string Summary, IReadOnlyList<NtfyMessage> Messages);
 
     public sealed class NtfyStreamService : IDisposable
     {
         private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
         private static readonly TimeSpan LineReadWatchdogTimeout = TimeSpan.FromSeconds(90);
         private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan HistoryFetchTimeout = TimeSpan.FromSeconds(15);
         private static readonly int[] BackoffSeconds = [2, 5, 10, 20, 30];
 
         private static readonly JsonSerializerOptions JsonOptions = new()
@@ -201,6 +204,104 @@ namespace WiwiWidget.Services
             {
                 return new ConnectionTestResult(false, $"Connection error: {ex.Message}", null);
             }
+        }
+
+        public async Task<HistoryFetchResult> FetchHistoryAsync(
+            string serverUrl,
+            string topic,
+            string accessToken,
+            CancellationToken cancellationToken)
+        {
+            if (_disposed)
+            {
+                return new HistoryFetchResult(false, "Service disposed.", Array.Empty<NtfyMessage>());
+            }
+
+            string trimmedServer = serverUrl.Trim().TrimEnd('/');
+            string trimmedTopic = topic.Trim();
+
+            if (string.IsNullOrWhiteSpace(trimmedServer) || string.IsNullOrWhiteSpace(trimmedTopic))
+            {
+                return new HistoryFetchResult(false, "Server URL and Topic are required.", Array.Empty<NtfyMessage>());
+            }
+
+            if (!Uri.TryCreate(trimmedServer, UriKind.Absolute, out Uri? baseUri)
+                || (baseUri.Scheme != Uri.UriSchemeHttps && baseUri.Scheme != Uri.UriSchemeHttp))
+            {
+                return new HistoryFetchResult(false, "Server URL must start with https:// or http://.", Array.Empty<NtfyMessage>());
+            }
+
+            string url = BuildHistoryUrl(trimmedServer, trimmedTopic);
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(HistoryFetchTimeout);
+
+            try
+            {
+                using var request = CreateRequest(url, accessToken);
+                using HttpResponseMessage response = await _testClient
+                    .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token)
+                    .ConfigureAwait(false);
+
+                if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    return new HistoryFetchResult(
+                        false,
+                        $"Authentication failed ({(int)response.StatusCode}). Check your Access Token.",
+                        Array.Empty<NtfyMessage>());
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return new HistoryFetchResult(
+                        false,
+                        $"Server returned {(int)response.StatusCode} {response.ReasonPhrase}.",
+                        Array.Empty<NtfyMessage>());
+                }
+
+                var messages = new List<NtfyMessage>();
+                using Stream stream = await response.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false);
+                using var reader = new StreamReader(stream);
+
+                while (!timeoutCts.Token.IsCancellationRequested)
+                {
+                    string? line = await reader.ReadLineAsync(timeoutCts.Token).ConfigureAwait(false);
+                    if (line is null)
+                    {
+                        break;
+                    }
+
+                    NtfyMessage? parsed = TryParseLine(line);
+                    if (parsed is not null && parsed.EffectiveEvent == "message" && parsed.Message is not null)
+                    {
+                        messages.Add(parsed);
+                    }
+                }
+
+                return new HistoryFetchResult(true, $"Fetched {messages.Count} message(s) from server.", messages);
+            }
+            catch (ObjectDisposedException)
+            {
+                return new HistoryFetchResult(false, "Request canceled.", Array.Empty<NtfyMessage>());
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return new HistoryFetchResult(false, "History sync timed out after 15 seconds.", Array.Empty<NtfyMessage>());
+            }
+            catch (OperationCanceledException)
+            {
+                return new HistoryFetchResult(false, "History sync canceled.", Array.Empty<NtfyMessage>());
+            }
+            catch (Exception ex)
+            {
+                return new HistoryFetchResult(false, $"History sync failed: {ex.Message}", Array.Empty<NtfyMessage>());
+            }
+        }
+
+        public static string BuildHistoryUrl(string serverUrl, string topic)
+        {
+            string cleanServer = serverUrl.Trim().TrimEnd('/');
+            string encodedTopic = Uri.EscapeDataString(topic.Trim());
+            return $"{cleanServer}/{encodedTopic}/json?poll=1&since=all";
         }
 
         private async Task RunLoopAsync(CancellationToken loopToken)
