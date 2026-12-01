@@ -25,6 +25,7 @@ namespace WiwiWidget.Services
         private bool _disposed;
 
         public event Action? TrayLeftClicked;
+        public event Action? OpenHistoryRequested;
         public event Action? OpenSettingsRequested;
         public event Action? RefreshRequested;
         public event Action? CopyMessageRequested;
@@ -53,6 +54,9 @@ namespace WiwiWidget.Services
             var settingsItem = CreateMenuItem("Settings...");
             settingsItem.Click += (_, _) => OpenSettingsRequested?.Invoke();
 
+            var historyItem = CreateMenuItem("Message History...");
+            historyItem.Click += (_, _) => OpenHistoryRequested?.Invoke();
+
             var refreshItem = CreateMenuItem("Refresh Now");
             refreshItem.Click += (_, _) => RefreshRequested?.Invoke();
 
@@ -76,6 +80,7 @@ namespace WiwiWidget.Services
             quitItem.Click += (_, _) => QuitRequested?.Invoke();
 
             _menu.Items.Add(settingsItem);
+            _menu.Items.Add(historyItem);
             _menu.Items.Add(refreshItem);
             _menu.Items.Add(copyItem);
             _menu.Items.Add(new Forms.ToolStripSeparator());
@@ -145,6 +150,12 @@ namespace WiwiWidget.Services
             _currentIcon = newIcon;
             _notifyIcon.Icon = newIcon;
             oldIcon?.Dispose();
+
+            if (state is ConnectionState.Connected or ConnectionState.Unconfigured)
+            {
+                _notifyIcon.Text = "Wiwimessage";
+                return;
+            }
 
             string tooltip = $"Wiwimessage — {detail}";
             // WinForms NotifyIcon.Text throws ArgumentOutOfRangeException if > 63 chars.
@@ -294,7 +305,7 @@ namespace WiwiWidget.Services
                     g.DrawString("W", font, textBrush, new Drawing.RectangleF(2, 3, 27, 26), sf);
                 }
 
-                // Live status dot in bottom-right corner
+                // Live status dot in bottom-left corner so it does not cover the envelope
                 Drawing.Color dotColor = state switch
                 {
                     ConnectionState.Connected => Drawing.Color.FromArgb(52, 211, 153),
@@ -305,8 +316,8 @@ namespace WiwiWidget.Services
 
                 using var dotRing = new Drawing.SolidBrush(Drawing.Color.FromArgb(230, 24, 28, 36));
                 using var dotBrush = new Drawing.SolidBrush(dotColor);
-                g.FillEllipse(dotRing, 19, 19, 12, 12);
-                g.FillEllipse(dotBrush, 21, 21, 8, 8);
+                g.FillEllipse(dotRing, 1, 19, 12, 12);
+                g.FillEllipse(dotBrush, 3, 21, 8, 8);
             }
 
             IntPtr hIcon = bitmap.GetHicon();
