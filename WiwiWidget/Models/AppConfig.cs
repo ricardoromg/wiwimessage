@@ -10,6 +10,9 @@ namespace WiwiWidget.Models
         public const string DefaultBackgroundHex = "#181A20";
         public const string DefaultTextHex = "#F8FAFC";
         public const string DefaultBorderHex = "#FFFFFF";
+        public const string TimestampFormatRelative = "Relative";
+        public const string TimestampFormatAbsolute = "Absolute";
+        public const string DefaultTimestampFormat = TimestampFormatRelative;
 
         public string ServerUrl { get; set; } = DefaultServerUrl;
         public string Topic { get; set; } = string.Empty;
@@ -28,6 +31,7 @@ namespace WiwiWidget.Models
         public bool ShowTitle { get; set; } = true;
         public bool ShowLockIndicator { get; set; } = true;
         public bool ShowTimestamp { get; set; } = true;
+        public string TimestampFormat { get; set; } = DefaultTimestampFormat;
 
         // Theme & custom colors
         public string ThemeMode { get; set; } = "Auto"; // "Auto", "Dark", "Light"
@@ -75,6 +79,11 @@ namespace WiwiWidget.Models
             if (ThemeMode is not ("Auto" or "Dark" or "Light"))
             {
                 ThemeMode = "Auto";
+            }
+
+            if (TimestampFormat is not (TimestampFormatRelative or TimestampFormatAbsolute))
+            {
+                TimestampFormat = DefaultTimestampFormat;
             }
 
             BackgroundColorHex = NormalizeHexColor(BackgroundColorHex, DefaultBackgroundHex);
@@ -163,6 +172,7 @@ namespace WiwiWidget.Models
                 ShowTitle = ShowTitle,
                 ShowLockIndicator = ShowLockIndicator,
                 ShowTimestamp = ShowTimestamp,
+                TimestampFormat = TimestampFormat,
                 ThemeMode = ThemeMode,
                 UseCustomColors = UseCustomColors,
                 BackgroundColorHex = BackgroundColorHex,
