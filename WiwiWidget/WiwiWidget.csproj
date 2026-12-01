@@ -13,6 +13,7 @@
     <Title>Wiwimessage</Title>
     <RootNamespace>WiwiWidget</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 
