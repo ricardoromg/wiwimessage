@@ -1,0 +1,192 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing Git tag to build and release (e.g. v1.3)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Resolve version and previous tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $currentTag = if ($env:INPUT_TAG) { $env:INPUT_TAG.Trim() } else { $env:GITHUB_REF_NAME }
+          if ([string]::IsNullOrWhiteSpace($currentTag)) {
+            throw "Could not determine target tag."
+          }
+
+          & git rev-parse --verify "refs/tags/$currentTag" | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            throw "Tag '$currentTag' does not exist in this repository."
+          }
+
+          $shortHash = (& git rev-parse --short=7 HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($shortHash)) {
+            throw "Failed to resolve short commit hash."
+          }
+
+          $numericVersion = "1.0.0"
+          if ($currentTag -match '^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?') {
+            $major = [int]$Matches[1]
+            $minor = if ($Matches[2]) { [int]$Matches[2] } else { 0 }
+            $patch = if ($Matches[3]) { [int]$Matches[3] } else { 0 }
+            if ($major -lt 65535 -and $minor -lt 65535 -and $patch -lt 65535) {
+              $numericVersion = "$major.$minor.$patch"
+            }
+          }
+
+          $infoVersion = "$currentTag+$shortHash"
+
+          $prevTag = ""
+          $prevErrorPref = $ErrorActionPreference
+          $ErrorActionPreference = "Continue"
+          try {
+            $candidate = (& git describe --tags --abbrev=0 "$currentTag^" 2>$null)
+            if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($candidate)) {
+              $prevTag = $candidate.Trim()
+            }
+          }
+          finally {
+            $ErrorActionPreference = $prevErrorPref
+          }
+
+          "current_tag=$currentTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "short_hash=$shortHash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "numeric_version=$numericVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "info_version=$infoVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "prev_tag=$prevTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+          Write-Host "Tag:            $currentTag"
+          Write-Host "Previous tag:   $(if ($prevTag) { $prevTag } else { '(none)' })"
+          Write-Host "NumericVersion: $numericVersion"
+          Write-Host "ProductVersion: $infoVersion"
+
+      - name: Publish standalone executable
+        run: |
+          New-Item -ItemType Directory -Force -Path stage/standalone | Out-Null
+          & dotnet publish WiwiWidget/WiwiWidget.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            "-p:Version=${{ steps.meta.outputs.numeric_version }}" `
+            "-p:InformationalVersion=${{ steps.meta.outputs.info_version }}" `
+            -o stage/standalone
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item stage/standalone/Wiwimessage.exe stage/Wiwimessage-standalone.exe -Force
+
+      - name: Publish lite executable
+        run: |
+          New-Item -ItemType Directory -Force -Path stage/lite | Out-Null
+          & dotnet publish WiwiWidget/WiwiWidget.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained false `
+            -p:PublishSingleFile=true `
+            "-p:Version=${{ steps.meta.outputs.numeric_version }}" `
+            "-p:InformationalVersion=${{ steps.meta.outputs.info_version }}" `
+            -o stage/lite
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item stage/lite/Wiwimessage.exe stage/Wiwimessage-lite.exe -Force
+
+      - name: Generate release notes
+        env:
+          CURRENT_TAG: ${{ steps.meta.outputs.current_tag }}
+          PREV_TAG: ${{ steps.meta.outputs.prev_tag }}
+        run: |
+          function Format-Size([long]$bytes) {
+            if ($bytes -ge 1MB) {
+              return "$([math]::Round($bytes / 1MB)) MB"
+            }
+            return "$([math]::Round($bytes / 1KB)) KB"
+          }
+
+          $standaloneSize = Format-Size (Get-Item stage/Wiwimessage-standalone.exe).Length
+          $liteSize = Format-Size (Get-Item stage/Wiwimessage-lite.exe).Length
+
+          $lines = @(
+            "### Which download should I pick?"
+            "- **``Wiwimessage-standalone.exe``** *(Recommended)* — Works out of the box on Windows 10/11 with no extra installs (~$standaloneSize)."
+            "- **``Wiwimessage-lite.exe``** — Smaller build (~$liteSize) if you already have the [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) installed."
+          )
+
+          if (-not [string]::IsNullOrWhiteSpace($env:PREV_TAG)) {
+            $compareUrl = "$($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/compare/$($env:PREV_TAG)...$($env:CURRENT_TAG)"
+            $lines += ""
+            $lines += "**Full Changelog**: $compareUrl"
+          }
+
+          $lines -join "`n" | Set-Content -Path stage/release-notes.md -Encoding utf8
+          Get-Content stage/release-notes.md
+
+      - name: Create or update Draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_TAG: ${{ steps.meta.outputs.current_tag }}
+        run: |
+          $tag = $env:CURRENT_TAG
+          $existingJson = $null
+          $prevErrorPref = $ErrorActionPreference
+          $ErrorActionPreference = "Continue"
+          try {
+            $out = (& gh release view $tag --json isDraft 2>$null)
+            if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($out)) {
+              $existingJson = $out | ConvertFrom-Json
+            }
+          }
+          finally {
+            $ErrorActionPreference = $prevErrorPref
+          }
+
+          if ($null -ne $existingJson) {
+            if (-not $existingJson.isDraft) {
+              throw "Release '$tag' is already published. Refusing to overwrite a published release."
+            }
+
+            Write-Host "Updating existing draft release '$tag'..."
+            & gh release edit $tag --title "Wiwimessage $tag" --notes-file stage/release-notes.md
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            & gh release upload $tag stage/Wiwimessage-standalone.exe stage/Wiwimessage-lite.exe --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          else {
+            Write-Host "Creating new draft release '$tag'..."
+            & gh release create $tag `
+              --draft `
+              --title "Wiwimessage $tag" `
+              --notes-file stage/release-notes.md `
+              stage/Wiwimessage-standalone.exe `
+              stage/Wiwimessage-lite.exe
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
