@@ -334,10 +334,12 @@
         </Border>
 
         <!-- Tabbed Settings Body -->
-        <TabControl Grid.Row="1"
+        <TabControl x:Name="SettingsTabs"
+                    Grid.Row="1"
                     Margin="16,0,16,10"
                     Background="{DynamicResource SurfaceBgBrush}"
-                    BorderBrush="{DynamicResource BorderStrokeBrush}">
+                    BorderBrush="{DynamicResource BorderStrokeBrush}"
+                    SelectionChanged="OnSettingsTabSelectionChanged">
             <!-- Tab 1: Connection -->
             <TabItem Header="Connection">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,12">
@@ -664,12 +666,32 @@
                         <TextBlock Text="Widget Title" Style="{StaticResource FieldLabel}" />
                         <TextBox x:Name="WidgetTitleBox" Margin="0,0,0,8" TextChanged="OnPreviewSettingChanged" />
 
-                        <UniformGrid Columns="2" Margin="0,0,0,4">
+                        <UniformGrid Columns="2" Margin="0,0,0,8">
                             <CheckBox x:Name="ShowConnectionDotCheck" Content="Connection indicator" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
                             <CheckBox x:Name="ShowTitleCheck" Content="Widget title" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
                             <CheckBox x:Name="ShowLockIndicatorCheck" Content="Locked indicator" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
                             <CheckBox x:Name="ShowTimestampCheck" Content="Message timestamp" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
                         </UniformGrid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="Timestamp Format" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center" />
+                            <TextBlock Text="(?)"
+                                       Margin="6,0,0,0"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       VerticalAlignment="Center"
+                                       Cursor="Help"
+                                       ToolTip="Relative shows how long ago a message arrived (e.g. 'Just now', '5m ago', '2 days ago').&#x0a;Absolute shows time today ('18:30') or date + time for older messages ('Nov 28, 18:30').&#x0a;Hovering over any timestamp always shows the exact full date and time." />
+                        </StackPanel>
+                        <ComboBox x:Name="TimestampFormatCombo"
+                                  Width="210"
+                                  HorizontalAlignment="Left"
+                                  SelectionChanged="OnTimestampFormatSelectionChanged"
+                                  ToolTip="Relative: 'Just now', '5m ago', '2 days ago'&#x0a;Absolute: '18:30' today, 'Nov 28, 18:30' for older messages&#x0a;Hovering any timestamp always shows the exact date and time.">
+                            <ComboBoxItem Content="Relative (e.g. 5m ago)" Tag="Relative" />
+                            <ComboBoxItem Content="Absolute (e.g. 18:30)" Tag="Absolute" />
+                        </ComboBox>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -709,6 +731,165 @@
                                    Visibility="Collapsed" />
                     </StackPanel>
                 </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 5: History -->
+            <TabItem x:Name="HistoryTab" Header="History">
+                <Grid Margin="14,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Toolbar -->
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0" Margin="0,0,8,0">
+                            <TextBox x:Name="HistorySearchBox"
+                                     TextChanged="OnHistorySearchTextChanged"
+                                     PreviewKeyDown="OnHistorySearchPreviewKeyDown" />
+                            <TextBlock x:Name="HistorySearchPlaceholder"
+                                       Text="Search messages..."
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       IsHitTestVisible="False"
+                                       VerticalAlignment="Center"
+                                       Margin="10,0,0,0"
+                                       FontSize="12" />
+                        </Grid>
+
+                        <Button x:Name="RefreshHistoryButton"
+                                Grid.Column="1"
+                                Content="Refresh"
+                                Padding="10,5"
+                                Margin="0,0,6,0"
+                                Click="OnRefreshHistoryClick" />
+                        <Button x:Name="ExportHistoryButton"
+                                Grid.Column="2"
+                                Content="Export..."
+                                Padding="10,5"
+                                Margin="0,0,6,0"
+                                Click="OnExportHistoryClick" />
+                        <Button x:Name="ClearHistoryButton"
+                                Grid.Column="3"
+                                Content="Clear"
+                                Padding="10,5"
+                                Click="OnClearHistoryClick" />
+                    </Grid>
+
+                    <!-- Status Row -->
+                    <TextBlock x:Name="HistoryStatusText"
+                               Grid.Row="1"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               Margin="0,0,0,8"
+                               TextTrimming="CharacterEllipsis" />
+
+                    <!-- History List -->
+                    <Grid Grid.Row="2">
+                        <ListBox x:Name="HistoryListBox"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 HorizontalContentAlignment="Stretch"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.CanContentScroll="True"
+                                 VirtualizingPanel.IsVirtualizing="True"
+                                 VirtualizingPanel.VirtualizationMode="Standard">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="Margin" Value="0,0,0,8" />
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <ContentPresenter />
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource InputBgBrush}"
+                                            BorderBrush="{DynamicResource BorderStrokeBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="12,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="0,0,0,2"
+                                                           Visibility="{Binding TitleVisibility}" />
+                                                <TextBlock Text="{Binding Message}"
+                                                           TextWrapping="Wrap"
+                                                           FontSize="13"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1"
+                                                        Orientation="Horizontal"
+                                                        VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding FormattedTime}"
+                                                           ToolTip="{Binding ExactTooltip}"
+                                                           FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedTextBrush}"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,8,0" />
+
+                                                <Button Content="&#xE8C8;"
+                                                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                        FontSize="12"
+                                                        Width="26"
+                                                        Height="26"
+                                                        Padding="0"
+                                                        Margin="0,0,5,0"
+                                                        ToolTip="Copy message"
+                                                        Click="OnCopyHistoryItemClick" />
+
+                                                <Button Content="&#xE711;"
+                                                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                        FontSize="10.5"
+                                                        Width="26"
+                                                        Height="26"
+                                                        Padding="0"
+                                                        ToolTip="Delete message"
+                                                        Click="OnDeleteHistoryItemClick" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <TextBlock x:Name="HistoryEmptyText"
+                                   Text="No messages yet."
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="24"
+                                   Foreground="{DynamicResource MutedTextBrush}"
+                                   Visibility="Collapsed" />
+                    </Grid>
+                </Grid>
             </TabItem>
         </TabControl>
 

@@ -2,11 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using System.Windows.Threading;
+using Microsoft.Win32;
 using WiwiWidget.Interop;
 using WiwiWidget.Models;
 using WiwiWidget.Services;
@@ -21,14 +25,20 @@ namespace WiwiWidget.Views
 
         private readonly NtfyStreamService _streamService;
         private readonly StartupService _startupService;
+        private readonly HistoryService _historyService;
         private readonly Action<string, string>? _sendTestNotification;
         private readonly AppConfig _originalConfig;
         private readonly DropShadowEffect _previewCardShadow;
+        private readonly long _previewFallbackUnixTime;
+        private readonly DispatcherTimer _searchDebounceTimer;
+        private readonly DispatcherTimer _historyTimeTimer;
 
         private CancellationTokenSource? _testCts;
+        private CancellationTokenSource? _historyRefreshCts;
         private bool _syncingToken;
         private bool _updatingUi = true;
         private string? _lastThemeKey;
+        private List<HistoryEntry> _displayedHistoryEntries = new();
 
         private string _lastValidBgHex = AppConfig.DefaultBackgroundHex;
         private string _lastValidTextHex = AppConfig.DefaultTextHex;
@@ -36,20 +46,31 @@ namespace WiwiWidget.Views
 
         public AppConfig? UpdatedConfig { get; private set; }
         public bool DesiredStartWithWindows { get; private set; }
+        public bool KeepHistoryOnConnectionChange { get; private set; }
 
         public SettingsWindow(
             AppConfig currentConfig,
             NtfyStreamService streamService,
             StartupService startupService,
-            Action<string, string>? sendTestNotification = null)
+            HistoryService historyService,
+            Action<string, string>? sendTestNotification = null,
+            bool openHistoryTab = false)
         {
             InitializeComponent();
 
             _streamService = streamService;
             _startupService = startupService;
+            _historyService = historyService;
             _sendTestNotification = sendTestNotification;
             _originalConfig = currentConfig.Clone();
             _previewCardShadow = PreviewCardShadow;
+            _previewFallbackUnixTime = DateTimeOffset.UtcNow.AddMinutes(-5).ToUnixTimeSeconds();
+
+            _searchDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+            _searchDebounceTimer.Tick += OnSearchDebounceTick;
+
+            _historyTimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            _historyTimeTimer.Tick += OnHistoryTimeTimerTick;
 
             PopulateFonts(currentConfig.FontFamily);
             LoadValues(currentConfig);
@@ -60,8 +81,23 @@ namespace WiwiWidget.Views
             UpdateColorSwatches();
             UpdatePreview();
 
+            _historyService.HistoryChanged += OnHistoryServiceChanged;
+            RefreshHistoryList();
+
+            if (openHistoryTab)
+            {
+                SelectHistoryTab();
+            }
+
             SourceInitialized += (_, _) => ApplySettingsTheme(force: true);
             Closed += OnWindowClosed;
+        }
+
+        public void SelectHistoryTab()
+        {
+            SettingsTabs.SelectedItem = HistoryTab;
+            UpdatePreviewVisibilityForActiveTab();
+            RefreshHistoryList();
         }
 
         private void TryLoadWallpaperBackdrop()
@@ -159,6 +195,7 @@ namespace WiwiWidget.Views
             ShowTitleCheck.IsChecked = config.ShowTitle;
             ShowLockIndicatorCheck.IsChecked = config.ShowLockIndicator;
             ShowTimestampCheck.IsChecked = config.ShowTimestamp;
+            SelectComboByTag(TimestampFormatCombo, config.TimestampFormat);
 
             ShowDesktopWidgetCheck.IsChecked = config.ShowDesktopWidget;
             LockPositionCheck.IsChecked = config.IsLocked;
@@ -493,6 +530,13 @@ namespace WiwiWidget.Views
 
             PreviewTitleText.Text = string.IsNullOrWhiteSpace(WidgetTitleBox.Text) ? "Wiwi" : WidgetTitleBox.Text.Trim();
 
+            long previewUnixTime = _originalConfig.LastMessageUnixTime.HasValue && _originalConfig.LastMessageUnixTime.Value > 0
+                ? _originalConfig.LastMessageUnixTime.Value
+                : _previewFallbackUnixTime;
+            string timestampMode = GetSelectedTag(TimestampFormatCombo, AppConfig.DefaultTimestampFormat);
+            PreviewTimeText.Text = TimestampFormatter.FormatDisplay(previewUnixTime, timestampMode);
+            PreviewTimeText.ToolTip = TimestampFormatter.FormatExactTooltip(previewUnixTime);
+
             string fontName = FontFamilyCombo.SelectedItem as string ?? "Segoe UI Variable";
             try
             {
@@ -798,6 +842,7 @@ namespace WiwiWidget.Views
             updated.ShowTitle = ShowTitleCheck.IsChecked == true;
             updated.ShowLockIndicator = ShowLockIndicatorCheck.IsChecked == true;
             updated.ShowTimestamp = ShowTimestampCheck.IsChecked == true;
+            updated.TimestampFormat = GetSelectedTag(TimestampFormatCombo, AppConfig.DefaultTimestampFormat);
 
             updated.ThemeMode = GetSelectedTag(ThemeCombo, "Auto");
             updated.UseCustomColors = UseCustomColorsCheck.IsChecked == true;
@@ -822,10 +867,319 @@ namespace WiwiWidget.Views
             updated.IsLocked = LockPositionCheck.IsChecked == true;
             updated.Normalize();
 
+            bool connectionChanged =
+                !string.Equals(_originalConfig.ServerUrl, updated.ServerUrl, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(_originalConfig.Topic, updated.Topic, StringComparison.Ordinal);
+
+            KeepHistoryOnConnectionChange = false;
+            if (connectionChanged && _historyService.GetSnapshot().Count > 0)
+            {
+                MessageBoxResult choice = MessageBox.Show(
+                    this,
+                    "You changed the ntfy Server URL or Topic.\n\nKeep your existing local message history?\n\n• Yes — Keep existing history and merge new messages\n• No — Clear local history for the new topic\n• Cancel — Go back without saving",
+                    "Keep Message History?",
+                    MessageBoxButton.YesNoCancel,
+                    MessageBoxImage.Warning);
+
+                if (choice == MessageBoxResult.Cancel)
+                {
+                    return;
+                }
+
+                KeepHistoryOnConnectionChange = choice == MessageBoxResult.Yes;
+            }
+
             UpdatedConfig = updated;
             DesiredStartWithWindows = StartWithWindowsCheck.IsChecked == true;
             DialogResult = true;
             Close();
+        }
+
+        private void OnSettingsTabSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!ReferenceEquals(e.OriginalSource, SettingsTabs))
+            {
+                return;
+            }
+
+            UpdatePreviewVisibilityForActiveTab();
+        }
+
+        private void UpdatePreviewVisibilityForActiveTab()
+        {
+            bool isHistoryTab = ReferenceEquals(SettingsTabs.SelectedItem, HistoryTab);
+            PreviewBackdrop.Visibility = isHistoryTab ? Visibility.Collapsed : Visibility.Visible;
+
+            if (isHistoryTab)
+            {
+                RefreshHistoryList();
+                _historyTimeTimer.Start();
+            }
+            else
+            {
+                _historyTimeTimer.Stop();
+            }
+        }
+
+        private void OnTimestampFormatSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_updatingUi)
+            {
+                return;
+            }
+
+            UpdatePreview();
+            RefreshHistoryList();
+        }
+
+        private void OnHistoryServiceChanged()
+        {
+            Dispatcher.InvokeAsync(() => RefreshHistoryList());
+        }
+
+        private void OnHistoryTimeTimerTick(object? sender, EventArgs e)
+        {
+            if (ReferenceEquals(SettingsTabs.SelectedItem, HistoryTab))
+            {
+                RefreshHistoryList();
+            }
+        }
+
+        private void OnHistorySearchTextChanged(object sender, TextChangedEventArgs e)
+        {
+            HistorySearchPlaceholder.Visibility = string.IsNullOrEmpty(HistorySearchBox.Text)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+            _searchDebounceTimer.Stop();
+            _searchDebounceTimer.Start();
+        }
+
+        private void OnSearchDebounceTick(object? sender, EventArgs e)
+        {
+            _searchDebounceTimer.Stop();
+            RefreshHistoryList();
+        }
+
+        private void OnHistorySearchPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                _searchDebounceTimer.Stop();
+                RefreshHistoryList();
+            }
+            else if (e.Key == Key.Escape && !string.IsNullOrEmpty(HistorySearchBox.Text))
+            {
+                e.Handled = true;
+                HistorySearchBox.Clear();
+            }
+        }
+
+        private void RefreshHistoryList(string? statusOverride = null)
+        {
+            IReadOnlyList<HistoryEntry> all = _historyService.GetSnapshot();
+            string query = HistorySearchBox.Text.Trim();
+            string timestampMode = GetSelectedTag(TimestampFormatCombo, AppConfig.DefaultTimestampFormat);
+
+            List<HistoryEntry> filtered = string.IsNullOrEmpty(query)
+                ? all.ToList()
+                : all.Where(entry =>
+                    entry.Message.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || (!string.IsNullOrEmpty(entry.Title) && entry.Title.Contains(query, StringComparison.OrdinalIgnoreCase)))
+                  .ToList();
+
+            _displayedHistoryEntries = filtered;
+
+            DateTimeOffset now = DateTimeOffset.Now;
+            var viewItems = filtered.Select(entry => new HistoryItemViewModel(
+                entry,
+                TimestampFormatter.FormatDisplay(entry.SentUnixTime, timestampMode, now),
+                TimestampFormatter.FormatExactTooltip(entry.SentUnixTime))).ToList();
+
+            HistoryListBox.ItemsSource = viewItems;
+
+            bool hasTopic = !string.IsNullOrWhiteSpace(_originalConfig.Topic);
+            RefreshHistoryButton.IsEnabled = hasTopic && _historyRefreshCts is null;
+            ExportHistoryButton.IsEnabled = filtered.Count > 0;
+            ClearHistoryButton.IsEnabled = all.Count > 0;
+
+            if (filtered.Count == 0)
+            {
+                HistoryEmptyText.Text = !hasTopic
+                    ? "No ntfy topic configured yet. Set up your topic in the Connection tab first."
+                    : !string.IsNullOrEmpty(query)
+                        ? $"No messages match \"{query}\"."
+                        : "No messages in local history yet.";
+                HistoryEmptyText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                HistoryEmptyText.Visibility = Visibility.Collapsed;
+            }
+
+            if (!string.IsNullOrEmpty(statusOverride))
+            {
+                HistoryStatusText.Text = statusOverride;
+            }
+            else if (!string.IsNullOrEmpty(query))
+            {
+                HistoryStatusText.Text = $"Showing {filtered.Count} of {all.Count} message(s)";
+            }
+            else
+            {
+                HistoryStatusText.Text = $"{all.Count} saved message(s)";
+            }
+        }
+
+        private async void OnCopyHistoryItemClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.DataContext is not HistoryItemViewModel item)
+            {
+                return;
+            }
+
+            try
+            {
+                Clipboard.SetText(item.Message);
+            }
+            catch
+            {
+                return;
+            }
+
+            string copiedId = item.Entry.Id;
+            btn.Content = "\uE73E"; // Checkmark glyph
+            btn.ToolTip = "Copied!";
+            await Task.Delay(1200);
+
+            if (btn.DataContext is HistoryItemViewModel current && string.Equals(current.Entry.Id, copiedId, StringComparison.Ordinal))
+            {
+                btn.Content = "\uE8C8"; // Copy papers glyph
+                btn.ToolTip = "Copy message";
+            }
+        }
+
+        private async void OnDeleteHistoryItemClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.DataContext is not HistoryItemViewModel item)
+            {
+                return;
+            }
+
+            await _historyService.DeleteEntryAsync(item.Entry.Id);
+        }
+
+        private async void OnRefreshHistoryClick(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(_originalConfig.Topic))
+            {
+                HistoryStatusText.Text = "Configure and save an ntfy topic first.";
+                return;
+            }
+
+            _historyRefreshCts?.Cancel();
+            _historyRefreshCts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _historyRefreshCts = cts;
+
+            RefreshHistoryButton.IsEnabled = false;
+            HistoryStatusText.Text = "Syncing history from ntfy...";
+
+            try
+            {
+                HistoryFetchResult result = await _streamService.FetchHistoryAsync(
+                    _originalConfig.ServerUrl,
+                    _originalConfig.Topic,
+                    _originalConfig.AccessToken,
+                    cts.Token);
+
+                if (cts.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                if (result.Success)
+                {
+                    int added = _historyService.MergeBatch(_originalConfig.ServerUrl, _originalConfig.Topic, result.Messages);
+                    string summary = added > 0
+                        ? $"Synced {added} new message(s) from server."
+                        : "Up to date with server.";
+                    RefreshHistoryList(summary);
+                }
+                else
+                {
+                    HistoryStatusText.Text = result.Summary;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                if (ReferenceEquals(_historyRefreshCts, cts))
+                {
+                    _historyRefreshCts = null;
+                }
+
+                cts.Dispose();
+                RefreshHistoryButton.IsEnabled = !string.IsNullOrWhiteSpace(_originalConfig.Topic);
+            }
+        }
+
+        private async void OnExportHistoryClick(object sender, RoutedEventArgs e)
+        {
+            if (_displayedHistoryEntries.Count == 0)
+            {
+                return;
+            }
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "Export Message History",
+                FileName = "wiwimessage-history",
+                DefaultExt = ".json",
+                Filter = "JSON file (*.json)|*.json|CSV spreadsheet (*.csv)|*.csv|Plain text (*.txt)|*.txt",
+            };
+
+            if (dialog.ShowDialog(this) != true)
+            {
+                return;
+            }
+
+            try
+            {
+                IReadOnlyList<HistoryEntry> toExport = _displayedHistoryEntries.ToArray();
+                await HistoryService.ExportAsync(dialog.FileName, toExport);
+                HistoryStatusText.Text = $"Exported {toExport.Count} message(s) to {System.IO.Path.GetFileName(dialog.FileName)}.";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    this,
+                    $"Could not export history: {ex.Message}",
+                    "Export Failed",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        private async void OnClearHistoryClick(object sender, RoutedEventArgs e)
+        {
+            MessageBoxResult confirm = MessageBox.Show(
+                this,
+                "Clear all saved local message history for this topic?\n\nThis takes effect immediately (even if you click Cancel) and prevents previously cleared messages from reappearing on refresh.",
+                "Clear Local History",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (confirm != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            await _historyService.ClearAsync(_originalConfig.ServerUrl, _originalConfig.Topic);
+            RefreshHistoryList("Local history cleared.");
         }
 
         private void OnCancelClick(object sender, RoutedEventArgs e)
@@ -836,9 +1190,29 @@ namespace WiwiWidget.Views
 
         private void OnWindowClosed(object? sender, EventArgs e)
         {
+            _historyService.HistoryChanged -= OnHistoryServiceChanged;
+            _searchDebounceTimer.Stop();
+            _searchDebounceTimer.Tick -= OnSearchDebounceTick;
+            _historyTimeTimer.Stop();
+            _historyTimeTimer.Tick -= OnHistoryTimeTimerTick;
+
             _testCts?.Cancel();
             _testCts?.Dispose();
             _testCts = null;
+
+            _historyRefreshCts?.Cancel();
+            _historyRefreshCts?.Dispose();
+            _historyRefreshCts = null;
+        }
+
+        private sealed class HistoryItemViewModel(HistoryEntry entry, string formattedTime, string? exactTooltip)
+        {
+            public HistoryEntry Entry { get; } = entry;
+            public string? Title => Entry.Title;
+            public Visibility TitleVisibility => string.IsNullOrWhiteSpace(Entry.Title) ? Visibility.Collapsed : Visibility.Visible;
+            public string Message => Entry.Message;
+            public string FormattedTime { get; } = formattedTime;
+            public string? ExactTooltip { get; } = exactTooltip;
         }
 
         private sealed class Win32WindowOwner(IntPtr handle) : Forms.IWin32Window
