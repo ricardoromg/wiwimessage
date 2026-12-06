@@ -3,224 +3,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Wiwimessage Settings"
         Icon="pack://application:,,,/Assets/app.ico"
-        Width="540"
-        Height="660"
-        MinWidth="500"
+        Width="740"
+        Height="620"
+        MinWidth="680"
+        MinHeight="540"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="CanMinimize"
-        Background="{DynamicResource WinBgBrush}"
+        ResizeMode="CanResize"
+        Background="{DynamicResource SurfaceBgBrush}"
         Foreground="{DynamicResource PrimaryTextBrush}"
         FontFamily="Segoe UI Variable, Segoe UI"
         FontSize="13">
 
     <Window.Resources>
-        <!-- Dynamic theme brushes (updated in code-behind to match widget dark/light style) -->
-        <SolidColorBrush x:Key="WinBgBrush" Color="#F8FAFC" />
-        <SolidColorBrush x:Key="SurfaceBgBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="FooterBgBrush" Color="#F1F5F9" />
-        <SolidColorBrush x:Key="InputBgBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="ButtonBgBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="ButtonHoverBrush" Color="#E2E8F0" />
-        <SolidColorBrush x:Key="TabInactiveBrush" Color="#E2E8F0" />
-        <SolidColorBrush x:Key="BorderStrokeBrush" Color="#CBD5E1" />
-        <SolidColorBrush x:Key="DividerBrush" Color="#E2E8F0" />
-        <SolidColorBrush x:Key="PrimaryTextBrush" Color="#0F172A" />
-        <SolidColorBrush x:Key="SecondaryTextBrush" Color="#334155" />
-        <SolidColorBrush x:Key="MutedTextBrush" Color="#475569" />
-        <SolidColorBrush x:Key="AccentBgBrush" Color="#2563EB" />
-        <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" />
-
-        <Style TargetType="TextBlock" x:Key="SectionHeader">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
-            <Setter Property="Margin" Value="0,10,0,6" />
-        </Style>
-        <Style TargetType="TextBlock" x:Key="FieldLabel">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-            <Setter Property="Margin" Value="0,0,0,4" />
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="Padding" Value="8,5" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrokeBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-            <Setter Property="CaretBrush" Value="{DynamicResource PrimaryTextBrush}" />
-        </Style>
-        <Style TargetType="PasswordBox">
-            <Setter Property="Padding" Value="8,5" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrokeBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-            <Setter Property="CaretBrush" Value="{DynamicResource PrimaryTextBrush}" />
-        </Style>
-        <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-        </Style>
-        <Style TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource ButtonBgBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrokeBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="BtnBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Opacity" Value="0.88" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="BtnBorder" Property="Opacity" Value="0.5" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="TabItem">
-            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-            <Setter Property="Background" Value="{DynamicResource TabInactiveBrush}" />
-            <Setter Property="Padding" Value="12,6" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="TabBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{DynamicResource BorderStrokeBrush}"
-                                BorderThickness="1,1,1,0"
-                                CornerRadius="6,6,0,0"
-                                Margin="0,0,4,0"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SurfaceBgBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="ComboBox">
-            <Setter Property="Padding" Value="8,5" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrokeBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-            <Setter Property="SnapsToDevicePixels" Value="True" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid>
-                            <ToggleButton x:Name="ToggleButton"
-                                          Focusable="False"
-                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                          ClickMode="Press">
-                                <ToggleButton.Template>
-                                    <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="ComboBorder"
-                                                Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                                BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                                BorderThickness="{Binding BorderThickness, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                                CornerRadius="5">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="26" />
-                                                </Grid.ColumnDefinitions>
-                                                <Path Grid.Column="1"
-                                                      Data="M 0 0 L 4 4 L 8 0 Z"
-                                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                                      HorizontalAlignment="Center"
-                                                      VerticalAlignment="Center"
-                                                      Opacity="0.8" />
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="ComboBorder" Property="Opacity" Value="0.92" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </ToggleButton.Template>
-                            </ToggleButton>
-
-                            <ContentPresenter x:Name="ContentSite"
-                                              IsHitTestVisible="False"
-                                              Content="{TemplateBinding SelectionBoxItem}"
-                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                                              Margin="9,5,28,5"
-                                              VerticalAlignment="Center"
-                                              HorizontalAlignment="Left" />
-
-                            <Popup x:Name="Popup"
-                                   Placement="Bottom"
-                                   IsOpen="{TemplateBinding IsDropDownOpen}"
-                                   AllowsTransparency="True"
-                                   Focusable="False"
-                                   PopupAnimation="Slide">
-                                <Grid x:Name="DropDown"
-                                      SnapsToDevicePixels="True"
-                                      MinWidth="{TemplateBinding ActualWidth}"
-                                      MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                    <Border Background="{DynamicResource InputBgBrush}"
-                                            BorderBrush="{DynamicResource BorderStrokeBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Margin="0,2,0,4">
-                                        <ScrollViewer Margin="2" SnapsToDevicePixels="True">
-                                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
-                                        </ScrollViewer>
-                                    </Border>
-                                </Grid>
-                            </Popup>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="ComboBoxItem">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-            <Setter Property="Padding" Value="8,5" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="ItemBorder"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="4"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ButtonHoverBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ButtonBgBrush}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <Style TargetType="Button" x:Key="PresetButton" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="10,4" />
             <Setter Property="Margin" Value="0,0,6,6" />
@@ -229,7 +23,7 @@
         <Style TargetType="Button" x:Key="ColorSwatchButton">
             <Setter Property="Width" Value="34" />
             <Setter Property="Height" Value="28" />
-            <Setter Property="BorderBrush" Value="#94A3B8" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrokeBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Margin" Value="0,0,8,0" />
@@ -240,7 +34,8 @@
                         <Border Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="5" />
+                                CornerRadius="4"
+                                SnapsToDevicePixels="True" />
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -248,673 +43,715 @@
     </Window.Resources>
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="180" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <!-- Persistent Live Preview -->
-        <Border x:Name="PreviewBackdrop"
-                Grid.Row="0"
-                Margin="16,14,16,8"
-                CornerRadius="12"
-                Padding="14,12"
-                MaxHeight="165"
-                ClipToBounds="True">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#4F46E5" Offset="0" />
-                    <GradientStop Color="#0EA5E9" Offset="1" />
-                </LinearGradientBrush>
-            </Border.Background>
-
-            <Border x:Name="PreviewCard"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    MaxWidth="440"
-                    CornerRadius="16"
-                    BorderThickness="1"
-                    Padding="16,14,16,16">
-                <Border.Effect>
-                    <DropShadowEffect x:Name="PreviewCardShadow"
-                                      BlurRadius="18"
-                                      ShadowDepth="4"
-                                      Opacity="0.32"
-                                      Color="#000000" />
-                </Border.Effect>
-                <StackPanel>
-                    <Grid x:Name="PreviewHeaderGrid" Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <Ellipse x:Name="PreviewStatusDot"
-                                 Grid.Column="0"
-                                 Width="8"
-                                 Height="8"
-                                 Fill="#34D399"
-                                 VerticalAlignment="Center"
-                                 Margin="0,0,8,0" />
-
-                        <TextBlock x:Name="PreviewTitleText"
-                                   Grid.Column="1"
-                                   Text="Wiwi"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
-
-                        <TextBlock x:Name="PreviewLockBadge"
-                                   Grid.Column="2"
-                                   Text="&#xE72E;"
-                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                   FontSize="11"
-                                   VerticalAlignment="Center"
-                                   Margin="6,0,6,0" />
-
-                        <TextBlock x:Name="PreviewTimeText"
-                                   Grid.Column="3"
-                                   Text="18:30"
-                                   FontSize="11"
-                                   VerticalAlignment="Center"
-                                   Opacity="0.72" />
-                    </Grid>
-
-                    <TextBlock x:Name="PreviewMessageText"
-                               Text="Don't forget to drink water today!"
-                               TextWrapping="Wrap"
-                               MaxHeight="78"
-                               TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-            </Border>
-        </Border>
-
-        <!-- Tabbed Settings Body -->
-        <TabControl x:Name="SettingsTabs"
-                    Grid.Row="1"
-                    Margin="16,0,16,10"
-                    Background="{DynamicResource SurfaceBgBrush}"
-                    BorderBrush="{DynamicResource BorderStrokeBrush}"
-                    SelectionChanged="OnSettingsTabSelectionChanged">
-            <!-- Tab 1: Connection -->
-            <TabItem Header="Connection">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,12">
-                    <StackPanel>
-                        <TextBlock Text="ntfy Server" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
-
-                        <TextBlock Text="Server URL" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="ServerUrlBox"
-                                 Margin="0,0,0,10"
-                                 TextChanged="OnConnectionFieldChanged" />
-
-                        <TextBlock Text="Topic" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="TopicBox"
-                                 Margin="0,0,0,10"
-                                 TextChanged="OnConnectionFieldChanged" />
-
-                        <Grid Margin="0,0,0,4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Access Token (optional Bearer token)" Style="{StaticResource FieldLabel}" />
-                            <CheckBox x:Name="ShowTokenCheck"
-                                      Grid.Column="1"
-                                      Content="Show"
-                                      FontSize="12"
-                                      VerticalAlignment="Center"
-                                      Checked="OnShowTokenChanged"
-                                      Unchecked="OnShowTokenChanged" />
-                        </Grid>
-
-                        <Grid Margin="0,0,0,6">
-                            <PasswordBox x:Name="TokenPasswordBox" PasswordChanged="OnTokenPasswordChanged" />
-                            <TextBox x:Name="TokenTextBox" Visibility="Collapsed" TextChanged="OnTokenTextChanged" />
-                        </Grid>
-
-                        <TextBlock x:Name="HttpWarningText"
-                                   Text="Warning: Sending a Bearer token over unencrypted http:// is insecure. Prefer https://."
-                                   Foreground="#F59E0B"
-                                   FontSize="11.5"
-                                   TextWrapping="Wrap"
-                                   Margin="0,0,0,8"
-                                   Visibility="Collapsed" />
-
-                        <Grid Margin="0,6,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Button x:Name="TestConnectionButton"
-                                    Grid.Column="0"
-                                    Content="Test Connection"
-                                    Padding="12,5"
-                                    Click="OnTestConnectionClick" />
-                            <TextBlock x:Name="TestStatusText"
-                                       Grid.Column="1"
-                                       Margin="12,0,0,0"
-                                       VerticalAlignment="Center"
-                                       FontSize="12"
-                                       TextWrapping="Wrap" />
-                        </Grid>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- Tab 2: Appearance -->
-            <TabItem Header="Appearance">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,12">
-                    <StackPanel>
-                        <TextBlock Text="Quick Color Presets" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
-                        <WrapPanel Margin="0,0,0,6">
-                            <Button Content="Frosted Dark" Style="{StaticResource PresetButton}" Click="OnPresetFrostedDarkClick" />
-                            <Button Content="Frosted Light" Style="{StaticResource PresetButton}" Click="OnPresetFrostedLightClick" />
-                            <Button Content="Rose" Style="{StaticResource PresetButton}" Click="OnPresetRoseClick" />
-                            <Button Content="Matcha" Style="{StaticResource PresetButton}" Click="OnPresetMatchaClick" />
-                            <Button Content="Ocean" Style="{StaticResource PresetButton}" Click="OnPresetOceanClick" />
-                            <Button Content="Lavender" Style="{StaticResource PresetButton}" Click="OnPresetLavenderClick" />
-                            <Button Content="Reset to Auto" Style="{StaticResource PresetButton}" Click="OnPresetResetAutoClick" />
-                        </WrapPanel>
-
-                        <Grid Margin="0,4,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="170" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Theme Mode" Style="{StaticResource FieldLabel}" />
-                                <ComboBox x:Name="ThemeCombo" SelectionChanged="OnThemeSelectionChanged">
-                                    <ComboBoxItem Content="Auto (Windows)" Tag="Auto" />
-                                    <ComboBoxItem Content="Dark" Tag="Dark" />
-                                    <ComboBoxItem Content="Light" Tag="Light" />
-                                </ComboBox>
-                            </StackPanel>
-                            <CheckBox x:Name="UseCustomColorsCheck"
-                                      Grid.Column="2"
-                                      Content="Use custom colors"
-                                      VerticalAlignment="Bottom"
-                                      Margin="0,0,0,6"
-                                      Checked="OnCustomColorsToggleChanged"
-                                      Unchecked="OnCustomColorsToggleChanged" />
-                        </Grid>
-
-                        <!-- Custom Color Pickers -->
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="10" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="10" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Background" Style="{StaticResource FieldLabel}" />
-                                <DockPanel>
-                                    <Button x:Name="BgColorSwatch" Style="{StaticResource ColorSwatchButton}" Click="OnPickBgColorClick" />
-                                    <TextBox x:Name="BgColorHexBox" MaxLength="9" TextChanged="OnColorHexTextChanged" />
-                                </DockPanel>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Text Color" Style="{StaticResource FieldLabel}" />
-                                <DockPanel>
-                                    <Button x:Name="TextColorSwatch" Style="{StaticResource ColorSwatchButton}" Click="OnPickTextColorClick" />
-                                    <TextBox x:Name="TextColorHexBox" MaxLength="9" TextChanged="OnColorHexTextChanged" />
-                                </DockPanel>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="4">
-                                <TextBlock Text="Border Color" Style="{StaticResource FieldLabel}" />
-                                <DockPanel>
-                                    <Button x:Name="BorderColorSwatch" Style="{StaticResource ColorSwatchButton}" Click="OnPickBorderColorClick" />
-                                    <TextBox x:Name="BorderColorHexBox" MaxLength="9" TextChanged="OnColorHexTextChanged" />
-                                </DockPanel>
-                            </StackPanel>
-                        </Grid>
-
-                        <Separator Margin="0,2,0,4" Background="{DynamicResource DividerBrush}" />
-
-                        <TextBlock Text="Widget Style" Style="{StaticResource SectionHeader}" />
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0">
-                                <Grid>
-                                    <TextBlock Text="Widget Opacity" Style="{StaticResource FieldLabel}" />
-                                    <TextBlock x:Name="OpacityValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
-                                </Grid>
-                                <Slider x:Name="OpacitySlider"
-                                        Minimum="0.30"
-                                        Maximum="1.00"
-                                        SmallChange="0.02"
-                                        LargeChange="0.10"
-                                        ValueChanged="OnPreviewSliderChanged" />
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="2">
-                                <Grid>
-                                    <TextBlock Text="Corner Radius" Style="{StaticResource FieldLabel}" />
-                                    <TextBlock x:Name="CornerRadiusValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
-                                </Grid>
-                                <Slider x:Name="CornerRadiusSlider"
-                                        Minimum="0"
-                                        Maximum="32"
-                                        TickFrequency="1"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="OnPreviewSliderChanged" />
-                            </StackPanel>
-                        </Grid>
-
-                        <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
-                            <CheckBox x:Name="ShowBorderCheck"
-                                      Content="Show subtle border"
-                                      Margin="0,0,24,0"
-                                      Checked="OnPreviewCheckChanged"
-                                      Unchecked="OnPreviewCheckChanged" />
-                            <CheckBox x:Name="ShowDropShadowCheck"
-                                      Content="Show drop shadow"
-                                      Checked="OnPreviewCheckChanged"
-                                      Unchecked="OnPreviewCheckChanged" />
-                        </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- Tab 3: Text & Layout -->
-            <TabItem Header="Text &amp; Layout">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,12">
-                    <StackPanel>
-                        <TextBlock Text="Typography" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
-
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="160" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Font Family" Style="{StaticResource FieldLabel}" />
-                                <ComboBox x:Name="FontFamilyCombo"
-                                          MaxDropDownHeight="240"
-                                          SelectionChanged="OnPreviewSelectionChanged"
-                                          VirtualizingPanel.IsVirtualizing="True"
-                                          VirtualizingPanel.VirtualizationMode="Recycling">
-                                    <ComboBox.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <VirtualizingStackPanel />
-                                        </ItemsPanelTemplate>
-                                    </ComboBox.ItemsPanel>
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="13" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="2">
-                                <Grid>
-                                    <TextBlock Text="Font Size" Style="{StaticResource FieldLabel}" />
-                                    <TextBlock x:Name="FontSizeValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
-                                </Grid>
-                                <Slider x:Name="FontSizeSlider"
-                                        Minimum="10"
-                                        Maximum="36"
-                                        TickFrequency="1"
-                                        IsSnapToTickEnabled="True"
-                                        Margin="0,4,0,0"
-                                        ValueChanged="OnPreviewSliderChanged" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Font Weight" Style="{StaticResource FieldLabel}" />
-                                <ComboBox x:Name="FontWeightCombo" SelectionChanged="OnPreviewSelectionChanged">
-                                    <ComboBoxItem Content="Normal" Tag="Normal" />
-                                    <ComboBoxItem Content="Medium" Tag="Medium" />
-                                    <ComboBoxItem Content="SemiBold" Tag="SemiBold" />
-                                    <ComboBoxItem Content="Bold" Tag="Bold" />
-                                </ComboBox>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Text Alignment" Style="{StaticResource FieldLabel}" />
-                                <ComboBox x:Name="TextAlignmentCombo" SelectionChanged="OnPreviewSelectionChanged">
-                                    <ComboBoxItem Content="Left" Tag="Left" />
-                                    <ComboBoxItem Content="Center" Tag="Center" />
-                                    <ComboBoxItem Content="Right" Tag="Right" />
-                                </ComboBox>
-                            </StackPanel>
-
-                            <CheckBox x:Name="ItalicCheck"
-                                      Grid.Column="4"
-                                      Content="Italic"
-                                      VerticalAlignment="Bottom"
-                                      Margin="4,0,4,6"
-                                      Checked="OnPreviewCheckChanged"
-                                      Unchecked="OnPreviewCheckChanged" />
-                        </Grid>
-
-                        <Separator Margin="0,2,0,4" Background="{DynamicResource DividerBrush}" />
-
-                        <TextBlock Text="Dimensions &amp; Spacing" Style="{StaticResource SectionHeader}" />
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <Grid>
-                                    <TextBlock Text="Widget Width" Style="{StaticResource FieldLabel}" />
-                                    <TextBlock x:Name="WidthValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
-                                </Grid>
-                                <Slider x:Name="WidthSlider"
-                                        Minimum="220"
-                                        Maximum="600"
-                                        TickFrequency="10"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="OnPreviewSliderChanged" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <Grid>
-                                    <TextBlock Text="Widget Padding" Style="{StaticResource FieldLabel}" />
-                                    <TextBlock x:Name="PaddingValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
-                                </Grid>
-                                <Slider x:Name="PaddingSlider"
-                                        Minimum="6"
-                                        Maximum="32"
-                                        TickFrequency="1"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="OnPreviewSliderChanged" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Separator Margin="0,2,0,4" Background="{DynamicResource DividerBrush}" />
-
-                        <Grid Margin="0,6,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Visible Header Elements" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button Content="Message Only" Padding="8,2" FontSize="11.5" Margin="0,0,6,0" Click="OnMessageOnlyClick" />
-                                <Button Content="Show All" Padding="8,2" FontSize="11.5" Click="OnShowAllHeaderClick" />
-                            </StackPanel>
-                        </Grid>
-
-                        <TextBlock Text="Widget Title" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="WidgetTitleBox" Margin="0,0,0,8" TextChanged="OnPreviewSettingChanged" />
-
-                        <UniformGrid Columns="2" Margin="0,0,0,8">
-                            <CheckBox x:Name="ShowConnectionDotCheck" Content="Connection indicator" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
-                            <CheckBox x:Name="ShowTitleCheck" Content="Widget title" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
-                            <CheckBox x:Name="ShowLockIndicatorCheck" Content="Locked indicator" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
-                            <CheckBox x:Name="ShowTimestampCheck" Content="Message timestamp" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
-                        </UniformGrid>
-
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <TextBlock Text="Timestamp Format" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center" />
-                            <TextBlock Text="(?)"
-                                       Margin="6,0,0,0"
-                                       FontSize="11.5"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource MutedTextBrush}"
-                                       VerticalAlignment="Center"
-                                       Cursor="Help"
-                                       ToolTip="Relative shows how long ago a message arrived (e.g. 'Just now', '5m ago', '2 days ago').&#x0a;Absolute shows time today ('18:30') or date + time for older messages ('Nov 28, 18:30').&#x0a;Hovering over any timestamp always shows the exact full date and time." />
-                        </StackPanel>
-                        <ComboBox x:Name="TimestampFormatCombo"
-                                  Width="210"
-                                  HorizontalAlignment="Left"
-                                  SelectionChanged="OnTimestampFormatSelectionChanged"
-                                  ToolTip="Relative: 'Just now', '5m ago', '2 days ago'&#x0a;Absolute: '18:30' today, 'Nov 28, 18:30' for older messages&#x0a;Hovering any timestamp always shows the exact date and time.">
-                            <ComboBoxItem Content="Relative (e.g. 5m ago)" Tag="Relative" />
-                            <ComboBoxItem Content="Absolute (e.g. 18:30)" Tag="Absolute" />
-                        </ComboBox>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- Tab 4: Notifications & Behavior -->
-            <TabItem Header="Notifications &amp; Behavior">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,12">
-                    <StackPanel>
-                        <TextBlock Text="Windows Notifications" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
-                        <CheckBox x:Name="NotificationsEnabledCheck"
-                                  Content="Show Windows notification when a new message arrives"
-                                  Margin="0,0,0,10" />
-
-                        <TextBlock Text="Notification Title" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="NotificationTitleBox" Margin="0,0,0,10" />
-
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <Button Content="Send Test Notification" Padding="12,5" Click="OnSendTestNotificationClick" />
-                            <TextBlock x:Name="TestNotificationStatusText"
-                                       Margin="12,0,0,0"
-                                       VerticalAlignment="Center"
-                                       FontSize="12"
-                                       Foreground="#22C55E" />
-                        </StackPanel>
-
-                        <Separator Margin="0,6,0,4" Background="{DynamicResource DividerBrush}" />
-
-                        <TextBlock Text="Desktop Behavior" Style="{StaticResource SectionHeader}" />
-                        <CheckBox x:Name="ShowDesktopWidgetCheck" Content="Show desktop widget (uncheck for notifications-only mode)" Margin="0,0,0,8" />
-                        <CheckBox x:Name="LockPositionCheck" Content="Lock widget position on desktop" Margin="0,0,0,8" />
-                        <CheckBox x:Name="StartWithWindowsCheck" Content="Start Wiwimessage automatically when Windows starts" Margin="0,0,0,6" />
-                        <TextBlock x:Name="StartupNoteText"
-                                   Text="Note: Start with Windows requires running the compiled Wiwimessage.exe directly (not via 'dotnet run')."
-                                   Foreground="{DynamicResource MutedTextBrush}"
-                                   FontSize="11.5"
-                                   TextWrapping="Wrap"
-                                   Visibility="Collapsed" />
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- Tab 5: History -->
-            <TabItem x:Name="HistoryTab" Header="History">
-                <Grid Margin="14,12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <!-- Toolbar -->
-                    <Grid Grid.Row="0" Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <Grid Grid.Column="0" Margin="0,0,8,0">
-                            <TextBox x:Name="HistorySearchBox"
-                                     TextChanged="OnHistorySearchTextChanged"
-                                     PreviewKeyDown="OnHistorySearchPreviewKeyDown" />
-                            <TextBlock x:Name="HistorySearchPlaceholder"
-                                       Text="Search messages..."
-                                       Foreground="{DynamicResource MutedTextBrush}"
-                                       IsHitTestVisible="False"
-                                       VerticalAlignment="Center"
-                                       Margin="10,0,0,0"
-                                       FontSize="12" />
-                        </Grid>
-
-                        <Button x:Name="RefreshHistoryButton"
-                                Grid.Column="1"
-                                Content="Refresh"
-                                Padding="10,5"
-                                Margin="0,0,6,0"
-                                Click="OnRefreshHistoryClick" />
-                        <Button x:Name="ExportHistoryButton"
-                                Grid.Column="2"
-                                Content="Export..."
-                                Padding="10,5"
-                                Margin="0,0,6,0"
-                                Click="OnExportHistoryClick" />
-                        <Button x:Name="ClearHistoryButton"
-                                Grid.Column="3"
-                                Content="Clear"
-                                Padding="10,5"
-                                Click="OnClearHistoryClick" />
-                    </Grid>
-
-                    <!-- Status Row -->
-                    <TextBlock x:Name="HistoryStatusText"
-                               Grid.Row="1"
-                               FontSize="11.5"
-                               Foreground="{DynamicResource MutedTextBrush}"
-                               Margin="0,0,0,8"
-                               TextTrimming="CharacterEllipsis" />
-
-                    <!-- History List -->
-                    <Grid Grid.Row="2">
-                        <ListBox x:Name="HistoryListBox"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 HorizontalContentAlignment="Stretch"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 ScrollViewer.CanContentScroll="True"
-                                 VirtualizingPanel.IsVirtualizing="True"
-                                 VirtualizingPanel.VirtualizationMode="Standard">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="Padding" Value="0" />
-                                    <Setter Property="Margin" Value="0,0,0,8" />
-                                    <Setter Property="Background" Value="Transparent" />
-                                    <Setter Property="Focusable" Value="False" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="ListBoxItem">
-                                                <ContentPresenter />
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{DynamicResource InputBgBrush}"
-                                            BorderBrush="{DynamicResource BorderStrokeBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="12,8">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
-                                                <TextBlock Text="{Binding Title}"
-                                                           FontWeight="SemiBold"
-                                                           FontSize="12"
-                                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Margin="0,0,0,2"
-                                                           Visibility="{Binding TitleVisibility}" />
-                                                <TextBlock Text="{Binding Message}"
-                                                           TextWrapping="Wrap"
-                                                           FontSize="13"
-                                                           Foreground="{DynamicResource PrimaryTextBrush}" />
-                                            </StackPanel>
-
-                                            <StackPanel Grid.Column="1"
-                                                        Orientation="Horizontal"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding FormattedTime}"
-                                                           ToolTip="{Binding ExactTooltip}"
-                                                           FontSize="11.5"
-                                                           Foreground="{DynamicResource MutedTextBrush}"
-                                                           VerticalAlignment="Center"
-                                                           Margin="0,0,8,0" />
-
-                                                <Button Content="&#xE8C8;"
-                                                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                        FontSize="12"
-                                                        Width="26"
-                                                        Height="26"
-                                                        Padding="0"
-                                                        Margin="0,0,5,0"
-                                                        ToolTip="Copy message"
-                                                        Click="OnCopyHistoryItemClick" />
-
-                                                <Button Content="&#xE711;"
-                                                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                        FontSize="10.5"
-                                                        Width="26"
-                                                        Height="26"
-                                                        Padding="0"
-                                                        ToolTip="Delete message"
-                                                        Click="OnDeleteHistoryItemClick" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-
-                        <TextBlock x:Name="HistoryEmptyText"
-                                   Text="No messages yet."
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   TextAlignment="Center"
-                                   TextWrapping="Wrap"
-                                   Margin="24"
-                                   Foreground="{DynamicResource MutedTextBrush}"
-                                   Visibility="Collapsed" />
-                    </Grid>
-                </Grid>
-            </TabItem>
-        </TabControl>
-
-        <!-- Footer Buttons -->
-        <Border Grid.Row="2"
-                Background="{DynamicResource FooterBgBrush}"
+        <!-- Left Navigation Rail -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource WinBgBrush}"
                 BorderBrush="{DynamicResource DividerBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="20,12">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Cancel"
-                        Width="88"
-                        Padding="0,6"
-                        Margin="0,0,10,0"
-                        IsCancel="True"
-                        Click="OnCancelClick" />
-                <Button Content="Save"
-                        Width="96"
-                        Padding="0,6"
-                        IsDefault="True"
-                        Background="{DynamicResource AccentBgBrush}"
-                        Foreground="{DynamicResource AccentTextBrush}"
-                        BorderThickness="0"
-                        Click="OnSaveClick" />
+                BorderThickness="0,0,1,0">
+            <StackPanel Margin="8,12">
+                <RadioButton x:Name="NavConnection"
+                             Style="{StaticResource NavRailItem}"
+                             GroupName="SettingsNav"
+                             Tag="&#xE774;"
+                             Content="Connection"
+                             IsChecked="True"
+                             Checked="OnNavChecked" />
+                <RadioButton x:Name="NavAppearance"
+                             Style="{StaticResource NavRailItem}"
+                             GroupName="SettingsNav"
+                             Tag="&#xE790;"
+                             Content="Appearance"
+                             Checked="OnNavChecked" />
+                <RadioButton x:Name="NavBehavior"
+                             Style="{StaticResource NavRailItem}"
+                             GroupName="SettingsNav"
+                             Tag="&#xE713;"
+                             Content="Behavior"
+                             Checked="OnNavChecked" />
+                <RadioButton x:Name="NavHistory"
+                             Style="{StaticResource NavRailItem}"
+                             GroupName="SettingsNav"
+                             Tag="&#xE81C;"
+                             Content="History"
+                             Checked="OnNavChecked" />
             </StackPanel>
         </Border>
+
+        <!-- Right Content Pane -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Live Preview (shown only on Appearance page) -->
+            <Border x:Name="PreviewBackdrop"
+                    Grid.Row="0"
+                    Margin="16,14,16,8"
+                    CornerRadius="6"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource BorderStrokeBrush}"
+                    Padding="14,12"
+                    MaxHeight="155"
+                    ClipToBounds="True"
+                    Visibility="Collapsed">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#2B3240" Offset="0" />
+                        <GradientStop Color="#1F242D" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+
+                <Border x:Name="PreviewCard"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        MaxWidth="440"
+                        CornerRadius="6"
+                        BorderThickness="1"
+                        Padding="12">
+                    <Border.Effect>
+                        <DropShadowEffect x:Name="PreviewCardShadow"
+                                          BlurRadius="12"
+                                          ShadowDepth="2"
+                                          Opacity="0.24"
+                                          Color="#000000" />
+                    </Border.Effect>
+                    <StackPanel>
+                        <Grid x:Name="PreviewHeaderGrid">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Ellipse x:Name="PreviewStatusDot"
+                                     Grid.Column="0"
+                                     Width="7"
+                                     Height="7"
+                                     Fill="#73C991"
+                                     VerticalAlignment="Center"
+                                     Margin="0,0,7,0" />
+
+                            <TextBlock x:Name="PreviewTitleText"
+                                       Grid.Column="1"
+                                       Text="Wiwi"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+
+                            <TextBlock x:Name="PreviewLockBadge"
+                                       Grid.Column="2"
+                                       Text="&#xE72E;"
+                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Margin="6,0,6,0" />
+
+                            <TextBlock x:Name="PreviewTimeText"
+                                       Grid.Column="3"
+                                       Text="18:30"
+                                       FontFamily="{StaticResource MonoFont}"
+                                       FontSize="10.5"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Border x:Name="PreviewHeaderDivider"
+                                Height="1"
+                                Margin="0,6,0,6"
+                                Opacity="0.65" />
+
+                        <TextBlock x:Name="PreviewMessageText"
+                                   Text="Don't forget to drink water today!"
+                                   TextWrapping="Wrap"
+                                   MaxHeight="74"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+            </Border>
+
+            <!-- Page 1: Connection -->
+            <ScrollViewer x:Name="PageConnection"
+                          Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          Padding="20,14">
+                <StackPanel>
+                    <TextBlock Text="ntfy Server" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
+
+                    <TextBlock Text="Server URL" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="ServerUrlBox"
+                             Margin="0,0,0,12"
+                             TextChanged="OnConnectionFieldChanged" />
+
+                    <TextBlock Text="Topic" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="TopicBox"
+                             Margin="0,0,0,12"
+                             TextChanged="OnConnectionFieldChanged" />
+
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Access Token (optional Bearer token)" Style="{StaticResource FieldLabel}" Margin="0" />
+                        <CheckBox x:Name="ShowTokenCheck"
+                                  Grid.Column="1"
+                                  Content="Show"
+                                  FontSize="12"
+                                  VerticalAlignment="Center"
+                                  Checked="OnShowTokenChanged"
+                                  Unchecked="OnShowTokenChanged" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <PasswordBox x:Name="TokenPasswordBox" PasswordChanged="OnTokenPasswordChanged" />
+                        <TextBox x:Name="TokenTextBox" Visibility="Collapsed" TextChanged="OnTokenTextChanged" />
+                    </Grid>
+
+                    <TextBlock x:Name="HttpWarningText"
+                               Text="Warning: Sending a Bearer token over unencrypted http:// is insecure. Prefer https://."
+                               Foreground="{DynamicResource StatusWarnBrush}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,10"
+                               Visibility="Collapsed" />
+
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="TestConnectionButton"
+                                Grid.Column="0"
+                                Content="Test Connection"
+                                Padding="12,5"
+                                Click="OnTestConnectionClick" />
+                        <TextBlock x:Name="TestStatusText"
+                                   Grid.Column="1"
+                                   Margin="12,0,0,0"
+                                   VerticalAlignment="Center"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Page 2: Appearance (merged Appearance + Text & Layout) -->
+            <ScrollViewer x:Name="PageAppearance"
+                          Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          Padding="20,10,20,16"
+                          Visibility="Collapsed">
+                <StackPanel>
+                    <!-- Theme & Presets -->
+                    <TextBlock Text="Theme &amp; Presets" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
+                    <WrapPanel Margin="0,0,0,8">
+                        <Button Content="One Dark" Style="{StaticResource PresetButton}" Click="OnPresetOneDarkClick" />
+                        <Button Content="One Light" Style="{StaticResource PresetButton}" Click="OnPresetOneLightClick" />
+                        <Button Content="Gruvbox Dark" Style="{StaticResource PresetButton}" Click="OnPresetGruvboxDarkClick" />
+                        <Button Content="Rosé Pine" Style="{StaticResource PresetButton}" Click="OnPresetRosePineClick" />
+                        <Button Content="Tokyo Night" Style="{StaticResource PresetButton}" Click="OnPresetTokyoNightClick" />
+                        <Button Content="Catppuccin Mocha" Style="{StaticResource PresetButton}" Click="OnPresetCatppuccinMochaClick" />
+                        <Button Content="Reset to Auto" Style="{StaticResource PresetButton}" Click="OnPresetResetAutoClick" />
+                    </WrapPanel>
+
+                    <Grid Margin="0,2,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Theme Mode" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="ThemeCombo" SelectionChanged="OnThemeSelectionChanged">
+                                <ComboBoxItem Content="Auto (Windows)" Tag="Auto" />
+                                <ComboBoxItem Content="Dark" Tag="Dark" />
+                                <ComboBoxItem Content="Light" Tag="Light" />
+                            </ComboBox>
+                        </StackPanel>
+                        <CheckBox x:Name="UseCustomColorsCheck"
+                                  Grid.Column="2"
+                                  Content="Use custom colors"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,0,6"
+                                  Checked="OnCustomColorsToggleChanged"
+                                  Unchecked="OnCustomColorsToggleChanged" />
+                    </Grid>
+
+                    <!-- Custom Color Pickers -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Background" Style="{StaticResource FieldLabel}" />
+                            <DockPanel>
+                                <Button x:Name="BgColorSwatch" Style="{StaticResource ColorSwatchButton}" Click="OnPickBgColorClick" />
+                                <TextBox x:Name="BgColorHexBox" MaxLength="9" FontFamily="{StaticResource MonoFont}" TextChanged="OnColorHexTextChanged" />
+                            </DockPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Text Color" Style="{StaticResource FieldLabel}" />
+                            <DockPanel>
+                                <Button x:Name="TextColorSwatch" Style="{StaticResource ColorSwatchButton}" Click="OnPickTextColorClick" />
+                                <TextBox x:Name="TextColorHexBox" MaxLength="9" FontFamily="{StaticResource MonoFont}" TextChanged="OnColorHexTextChanged" />
+                            </DockPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Border Color" Style="{StaticResource FieldLabel}" />
+                            <DockPanel>
+                                <Button x:Name="BorderColorSwatch" Style="{StaticResource ColorSwatchButton}" Click="OnPickBorderColorClick" />
+                                <TextBox x:Name="BorderColorHexBox" MaxLength="9" FontFamily="{StaticResource MonoFont}" TextChanged="OnColorHexTextChanged" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,2,0,4" />
+
+                    <!-- Surface & Dimensions -->
+                    <TextBlock Text="Surface &amp; Dimensions" Style="{StaticResource SectionHeader}" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0">
+                            <Grid>
+                                <TextBlock Text="Widget Opacity" Style="{StaticResource FieldLabel}" />
+                                <TextBlock x:Name="OpacityValueText" HorizontalAlignment="Right" Style="{StaticResource MonoReadout}" />
+                            </Grid>
+                            <Slider x:Name="OpacitySlider"
+                                    Minimum="0.30"
+                                    Maximum="1.00"
+                                    SmallChange="0.02"
+                                    LargeChange="0.10"
+                                    ValueChanged="OnPreviewSliderChanged" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="0" Grid.Column="2">
+                            <Grid>
+                                <TextBlock Text="Corner Radius" Style="{StaticResource FieldLabel}" />
+                                <TextBlock x:Name="CornerRadiusValueText" HorizontalAlignment="Right" Style="{StaticResource MonoReadout}" />
+                            </Grid>
+                            <Slider x:Name="CornerRadiusSlider"
+                                    Minimum="0"
+                                    Maximum="32"
+                                    TickFrequency="1"
+                                    IsSnapToTickEnabled="True"
+                                    ValueChanged="OnPreviewSliderChanged" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Grid.Column="0">
+                            <Grid>
+                                <TextBlock Text="Widget Width" Style="{StaticResource FieldLabel}" />
+                                <TextBlock x:Name="WidthValueText" HorizontalAlignment="Right" Style="{StaticResource MonoReadout}" />
+                            </Grid>
+                            <Slider x:Name="WidthSlider"
+                                    Minimum="220"
+                                    Maximum="600"
+                                    TickFrequency="10"
+                                    IsSnapToTickEnabled="True"
+                                    ValueChanged="OnPreviewSliderChanged" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Grid.Column="2">
+                            <Grid>
+                                <TextBlock Text="Widget Padding" Style="{StaticResource FieldLabel}" />
+                                <TextBlock x:Name="PaddingValueText" HorizontalAlignment="Right" Style="{StaticResource MonoReadout}" />
+                            </Grid>
+                            <Slider x:Name="PaddingSlider"
+                                    Minimum="6"
+                                    Maximum="32"
+                                    TickFrequency="1"
+                                    IsSnapToTickEnabled="True"
+                                    ValueChanged="OnPreviewSliderChanged" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,10">
+                        <CheckBox x:Name="ShowBorderCheck"
+                                  Content="Show subtle border"
+                                  Margin="0,0,24,0"
+                                  Checked="OnPreviewCheckChanged"
+                                  Unchecked="OnPreviewCheckChanged" />
+                        <CheckBox x:Name="ShowDropShadowCheck"
+                                  Content="Show drop shadow"
+                                  Checked="OnPreviewCheckChanged"
+                                  Unchecked="OnPreviewCheckChanged" />
+                    </StackPanel>
+
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,2,0,4" />
+
+                    <!-- Typography -->
+                    <TextBlock Text="Typography" Style="{StaticResource SectionHeader}" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="180" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Font Family" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="FontFamilyCombo"
+                                      MaxDropDownHeight="240"
+                                      SelectionChanged="OnPreviewSelectionChanged"
+                                      VirtualizingPanel.IsVirtualizing="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling">
+                                <ComboBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel />
+                                    </ItemsPanelTemplate>
+                                </ComboBox.ItemsPanel>
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="13" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <Grid>
+                                <TextBlock Text="Font Size" Style="{StaticResource FieldLabel}" />
+                                <TextBlock x:Name="FontSizeValueText" HorizontalAlignment="Right" Style="{StaticResource MonoReadout}" />
+                            </Grid>
+                            <Slider x:Name="FontSizeSlider"
+                                    Minimum="10"
+                                    Maximum="36"
+                                    TickFrequency="1"
+                                    IsSnapToTickEnabled="True"
+                                    Margin="0,4,0,0"
+                                    ValueChanged="OnPreviewSliderChanged" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Font Weight" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="FontWeightCombo" SelectionChanged="OnPreviewSelectionChanged">
+                                <ComboBoxItem Content="Normal" Tag="Normal" />
+                                <ComboBoxItem Content="Medium" Tag="Medium" />
+                                <ComboBoxItem Content="SemiBold" Tag="SemiBold" />
+                                <ComboBoxItem Content="Bold" Tag="Bold" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Text Alignment" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="TextAlignmentCombo" SelectionChanged="OnPreviewSelectionChanged">
+                                <ComboBoxItem Content="Left" Tag="Left" />
+                                <ComboBoxItem Content="Center" Tag="Center" />
+                                <ComboBoxItem Content="Right" Tag="Right" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <CheckBox x:Name="ItalicCheck"
+                                  Grid.Column="4"
+                                  Content="Italic"
+                                  VerticalAlignment="Bottom"
+                                  Margin="4,0,4,6"
+                                  Checked="OnPreviewCheckChanged"
+                                  Unchecked="OnPreviewCheckChanged" />
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,2,0,4" />
+
+                    <!-- Header Elements -->
+                    <Grid Margin="0,10,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Header Elements" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="Message Only" Padding="8,2" FontSize="11.5" Margin="0,0,6,0" Click="OnMessageOnlyClick" />
+                            <Button Content="Show All" Padding="8,2" FontSize="11.5" Click="OnShowAllHeaderClick" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Widget Title" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="WidgetTitleBox" Margin="0,0,0,10" TextChanged="OnPreviewSettingChanged" />
+
+                    <UniformGrid Columns="2" Margin="0,0,0,8">
+                        <CheckBox x:Name="ShowConnectionDotCheck" Content="Connection indicator" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
+                        <CheckBox x:Name="ShowTitleCheck" Content="Widget title" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
+                        <CheckBox x:Name="ShowLockIndicatorCheck" Content="Locked indicator" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
+                        <CheckBox x:Name="ShowTimestampCheck" Content="Message timestamp" Margin="0,0,0,6" Checked="OnPreviewCheckChanged" Unchecked="OnPreviewCheckChanged" />
+                    </UniformGrid>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="Timestamp Format" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center" />
+                        <TextBlock Text="(?)"
+                                   Margin="6,0,0,0"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource MutedTextBrush}"
+                                   VerticalAlignment="Center"
+                                   Cursor="Help"
+                                   ToolTip="Relative shows how long ago a message arrived (e.g. 'Just now', '5m ago', '2 days ago').&#x0a;Absolute shows time today ('18:30') or date + time for older messages ('Nov 28, 18:30').&#x0a;Hovering over any timestamp always shows the exact full date and time." />
+                    </StackPanel>
+                    <ComboBox x:Name="TimestampFormatCombo"
+                              Width="220"
+                              HorizontalAlignment="Left"
+                              SelectionChanged="OnTimestampFormatSelectionChanged"
+                              ToolTip="Relative: 'Just now', '5m ago', '2 days ago'&#x0a;Absolute: '18:30' today, 'Nov 28, 18:30' for older messages&#x0a;Hovering any timestamp always shows the exact date and time.">
+                        <ComboBoxItem Content="Relative (e.g. 5m ago)" Tag="Relative" />
+                        <ComboBoxItem Content="Absolute (e.g. 18:30)" Tag="Absolute" />
+                    </ComboBox>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Page 3: Behavior -->
+            <ScrollViewer x:Name="PageBehavior"
+                          Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          Padding="20,14"
+                          Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Windows Notifications" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
+                    <CheckBox x:Name="NotificationsEnabledCheck"
+                              Content="Show Windows notification when a new message arrives"
+                              Margin="0,0,0,12" />
+
+                    <TextBlock Text="Notification Title" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="NotificationTitleBox" Margin="0,0,0,12" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <Button Content="Send Test Notification" Padding="12,5" Click="OnSendTestNotificationClick" />
+                        <TextBlock x:Name="TestNotificationStatusText"
+                                   Margin="12,0,0,0"
+                                   VerticalAlignment="Center"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource StatusSuccessBrush}" />
+                    </StackPanel>
+
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,4,0,4" />
+
+                    <TextBlock Text="Desktop Behavior" Style="{StaticResource SectionHeader}" />
+                    <CheckBox x:Name="ShowDesktopWidgetCheck" Content="Show desktop widget (uncheck for notifications-only mode)" Margin="0,0,0,8" />
+                    <CheckBox x:Name="LockPositionCheck" Content="Lock widget position on desktop" Margin="0,0,0,8" />
+                    <CheckBox x:Name="StartWithWindowsCheck" Content="Start Wiwimessage automatically when Windows starts" Margin="0,0,0,8" />
+                    <TextBlock x:Name="StartupNoteText"
+                               Text="Note: Start with Windows requires running the compiled Wiwimessage.exe directly (not via 'dotnet run')."
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Page 4: History -->
+            <Grid x:Name="PageHistory"
+                  Grid.Row="1"
+                  Margin="20,14"
+                  Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Toolbar -->
+                <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0" Margin="0,0,8,0">
+                        <TextBox x:Name="HistorySearchBox"
+                                 TextChanged="OnHistorySearchTextChanged"
+                                 PreviewKeyDown="OnHistorySearchPreviewKeyDown" />
+                        <TextBlock x:Name="HistorySearchPlaceholder"
+                                   Text="Search messages..."
+                                   Foreground="{DynamicResource MutedTextBrush}"
+                                   IsHitTestVisible="False"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0"
+                                   FontSize="12" />
+                    </Grid>
+
+                    <Button x:Name="RefreshHistoryButton"
+                            Grid.Column="1"
+                            Content="Refresh"
+                            Padding="10,5"
+                            Margin="0,0,6,0"
+                            Click="OnRefreshHistoryClick" />
+                    <Button x:Name="ExportHistoryButton"
+                            Grid.Column="2"
+                            Content="Export..."
+                            Padding="10,5"
+                            Margin="0,0,6,0"
+                            Click="OnExportHistoryClick" />
+                    <Button x:Name="ClearHistoryButton"
+                            Grid.Column="3"
+                            Content="Clear"
+                            Padding="10,5"
+                            Click="OnClearHistoryClick" />
+                </Grid>
+
+                <!-- Status Row -->
+                <TextBlock x:Name="HistoryStatusText"
+                           Grid.Row="1"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource MutedTextBrush}"
+                           Margin="0,0,0,8"
+                           TextTrimming="CharacterEllipsis" />
+
+                <!-- History List -->
+                <Grid Grid.Row="2">
+                    <ListBox x:Name="HistoryListBox"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.CanContentScroll="True"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Standard">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,6" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Focusable" Value="False" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <ContentPresenter />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource ElevatedBgBrush}"
+                                        BorderBrush="{DynamicResource BorderStrokeBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Padding="12,8"
+                                        SnapsToDevicePixels="True">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <TextBlock Text="{Binding Title}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="0,0,0,2"
+                                                       Visibility="{Binding TitleVisibility}" />
+                                            <TextBlock Text="{Binding Message}"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="13"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding FormattedTime}"
+                                                       ToolTip="{Binding ExactTooltip}"
+                                                       FontFamily="{StaticResource MonoFont}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,8,0" />
+
+                                            <Button Content="&#xE8C8;"
+                                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                    FontSize="12"
+                                                    Width="26"
+                                                    Height="26"
+                                                    Padding="0"
+                                                    Margin="0,0,5,0"
+                                                    ToolTip="Copy message"
+                                                    Click="OnCopyHistoryItemClick" />
+
+                                            <Button Content="&#xE711;"
+                                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                    FontSize="10.5"
+                                                    Width="26"
+                                                    Height="26"
+                                                    Padding="0"
+                                                    ToolTip="Delete message"
+                                                    Click="OnDeleteHistoryItemClick" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock x:Name="HistoryEmptyText"
+                               Text="No messages yet."
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Margin="24"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               Visibility="Collapsed" />
+                </Grid>
+            </Grid>
+
+            <!-- Footer Buttons -->
+            <Border Grid.Row="2"
+                    Background="{DynamicResource WinBgBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
+                    BorderThickness="0,1,0,0"
+                    Padding="16,10">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancel"
+                            Width="88"
+                            Padding="0,6"
+                            Margin="0,0,10,0"
+                            IsCancel="True"
+                            Click="OnCancelClick" />
+                    <Button Content="Save"
+                            Style="{StaticResource PrimaryButton}"
+                            Width="96"
+                            Padding="0,6"
+                            IsDefault="True"
+                            Click="OnSaveClick" />
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

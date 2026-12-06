@@ -21,7 +21,13 @@ namespace WiwiWidget.Views
 {
     public partial class SettingsWindow : Window
     {
-        private static readonly Brush ErrorBorderBrush = new SolidColorBrush(Color.FromRgb(220, 38, 38));
+        private enum NavPage
+        {
+            Connection,
+            Appearance,
+            Behavior,
+            History,
+        }
 
         private readonly NtfyStreamService _streamService;
         private readonly StartupService _startupService;
@@ -38,6 +44,7 @@ namespace WiwiWidget.Views
         private bool _syncingToken;
         private bool _updatingUi = true;
         private string? _lastThemeKey;
+        private NavPage _activeNavPage = NavPage.Connection;
         private List<HistoryEntry> _displayedHistoryEntries = new();
 
         private string _lastValidBgHex = AppConfig.DefaultBackgroundHex;
@@ -84,10 +91,7 @@ namespace WiwiWidget.Views
             _historyService.HistoryChanged += OnHistoryServiceChanged;
             RefreshHistoryList();
 
-            if (openHistoryTab)
-            {
-                SelectHistoryTab();
-            }
+            SelectNavPage(openHistoryTab ? NavPage.History : NavPage.Connection);
 
             SourceInitialized += (_, _) => ApplySettingsTheme(force: true);
             Closed += OnWindowClosed;
@@ -95,9 +99,62 @@ namespace WiwiWidget.Views
 
         public void SelectHistoryTab()
         {
-            SettingsTabs.SelectedItem = HistoryTab;
-            UpdatePreviewVisibilityForActiveTab();
-            RefreshHistoryList();
+            SelectNavPage(NavPage.History);
+        }
+
+        private void OnNavChecked(object sender, RoutedEventArgs e)
+        {
+            if (_updatingUi || PageConnection is null)
+            {
+                return;
+            }
+
+            if (ReferenceEquals(sender, NavConnection))
+            {
+                SelectNavPage(NavPage.Connection);
+            }
+            else if (ReferenceEquals(sender, NavAppearance))
+            {
+                SelectNavPage(NavPage.Appearance);
+            }
+            else if (ReferenceEquals(sender, NavBehavior))
+            {
+                SelectNavPage(NavPage.Behavior);
+            }
+            else if (ReferenceEquals(sender, NavHistory))
+            {
+                SelectNavPage(NavPage.History);
+            }
+        }
+
+        private void SelectNavPage(NavPage page)
+        {
+            _activeNavPage = page;
+
+            bool prevUpdating = _updatingUi;
+            _updatingUi = true;
+            NavConnection.IsChecked = page == NavPage.Connection;
+            NavAppearance.IsChecked = page == NavPage.Appearance;
+            NavBehavior.IsChecked = page == NavPage.Behavior;
+            NavHistory.IsChecked = page == NavPage.History;
+            _updatingUi = prevUpdating;
+
+            PageConnection.Visibility = page == NavPage.Connection ? Visibility.Visible : Visibility.Collapsed;
+            PageAppearance.Visibility = page == NavPage.Appearance ? Visibility.Visible : Visibility.Collapsed;
+            PageBehavior.Visibility = page == NavPage.Behavior ? Visibility.Visible : Visibility.Collapsed;
+            PageHistory.Visibility = page == NavPage.History ? Visibility.Visible : Visibility.Collapsed;
+
+            PreviewBackdrop.Visibility = page == NavPage.Appearance ? Visibility.Visible : Visibility.Collapsed;
+
+            if (page == NavPage.History)
+            {
+                RefreshHistoryList();
+                _historyTimeTimer.Start();
+            }
+            else
+            {
+                _historyTimeTimer.Stop();
+            }
         }
 
         private void TryLoadWallpaperBackdrop()
@@ -299,27 +356,27 @@ namespace WiwiWidget.Views
             HttpWarningText.Visibility = showWarning ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        // Preset buttons
-        private void OnPresetFrostedDarkClick(object sender, RoutedEventArgs e) =>
-            ApplyPreset("Dark", useCustom: false, "#181A20", "#F8FAFC", "#FFFFFF", 0.82);
+        // GPUI theme presets
+        private void OnPresetOneDarkClick(object sender, RoutedEventArgs e) =>
+            ApplyPreset("Dark", useCustom: false, "#282C33", "#DCE0E5", "#3B404A", 0.94);
 
-        private void OnPresetFrostedLightClick(object sender, RoutedEventArgs e) =>
-            ApplyPreset("Light", useCustom: false, "#F8FAFC", "#0F172A", "#FFFFFF", 0.86);
+        private void OnPresetOneLightClick(object sender, RoutedEventArgs e) =>
+            ApplyPreset("Light", useCustom: false, "#FAFAFA", "#24292F", "#DCDFE4", 0.94);
 
-        private void OnPresetRoseClick(object sender, RoutedEventArgs e) =>
-            ApplyPreset("Dark", useCustom: true, "#2D1622", "#FFE4EC", "#F9A8D4", 0.86);
+        private void OnPresetGruvboxDarkClick(object sender, RoutedEventArgs e) =>
+            ApplyPreset("Dark", useCustom: true, "#282828", "#EBDBB2", "#504945", 0.94);
 
-        private void OnPresetMatchaClick(object sender, RoutedEventArgs e) =>
-            ApplyPreset("Dark", useCustom: true, "#17261E", "#E6F7EC", "#86EFAC", 0.86);
+        private void OnPresetRosePineClick(object sender, RoutedEventArgs e) =>
+            ApplyPreset("Dark", useCustom: true, "#191724", "#E0DEF4", "#403D52", 0.94);
 
-        private void OnPresetOceanClick(object sender, RoutedEventArgs e) =>
-            ApplyPreset("Dark", useCustom: true, "#112233", "#E0F2FE", "#7DD3FC", 0.86);
+        private void OnPresetTokyoNightClick(object sender, RoutedEventArgs e) =>
+            ApplyPreset("Dark", useCustom: true, "#1A1B26", "#C0CAF5", "#3B4261", 0.94);
 
-        private void OnPresetLavenderClick(object sender, RoutedEventArgs e) =>
-            ApplyPreset("Dark", useCustom: true, "#221B35", "#F3E8FF", "#C4B5FD", 0.86);
+        private void OnPresetCatppuccinMochaClick(object sender, RoutedEventArgs e) =>
+            ApplyPreset("Dark", useCustom: true, "#1E1E2E", "#CDD6F4", "#45475A", 0.94);
 
         private void OnPresetResetAutoClick(object sender, RoutedEventArgs e) =>
-            ApplyPreset("Auto", useCustom: false, "#181A20", "#F8FAFC", "#FFFFFF", 0.82);
+            ApplyPreset("Auto", useCustom: false, "#282C33", "#DCE0E5", "#3B404A", 0.94);
 
         private void ApplyPreset(string themeMode, bool useCustom, string bgHex, string textHex, string borderHex, double opacity)
         {
@@ -373,7 +430,7 @@ namespace WiwiWidget.Views
         {
             if (!AppConfig.TryParseHexColor(lastValidHex, out byte r, out byte g, out byte b))
             {
-                (r, g, b) = (24, 26, 32);
+                (r, g, b) = (40, 44, 51);
             }
 
             using var dlg = new Forms.ColorDialog
@@ -430,7 +487,7 @@ namespace WiwiWidget.Views
             }
             else
             {
-                box.BorderBrush = ErrorBorderBrush;
+                box.BorderBrush = (Brush)FindResource("StatusErrorBrush");
                 if (AppConfig.TryParseHexColor(lastValidHex, out byte fr, out byte fg, out byte fb))
                 {
                     swatch.Background = new SolidColorBrush(Color.FromRgb(fr, fg, fb));
@@ -524,6 +581,7 @@ namespace WiwiWidget.Views
 
             bool headerVisible = showDot || showTitle || showLock || showTime;
             PreviewHeaderGrid.Visibility = headerVisible ? Visibility.Visible : Visibility.Collapsed;
+            PreviewHeaderDivider.Visibility = headerVisible ? Visibility.Visible : Visibility.Collapsed;
             PreviewCard.Padding = headerVisible
                 ? new Thickness(padding, Math.Round(padding * 0.85), padding, padding)
                 : new Thickness(padding);
@@ -573,10 +631,11 @@ namespace WiwiWidget.Views
                 AppConfig.TryParseHexColor(_lastValidBorderHex, out byte bdrR, out byte bdrG, out byte bdrB);
 
                 PreviewCard.Background = new SolidColorBrush(Color.FromArgb(alpha, bgR, bgG, bgB));
-                PreviewCard.BorderBrush = new SolidColorBrush(Color.FromArgb(128, bdrR, bdrG, bdrB));
+                PreviewCard.BorderBrush = new SolidColorBrush(Color.FromArgb(140, bdrR, bdrG, bdrB));
+                PreviewHeaderDivider.Background = new SolidColorBrush(Color.FromArgb(110, bdrR, bdrG, bdrB));
                 PreviewTitleText.Foreground = new SolidColorBrush(Color.FromArgb(200, txtR, txtG, txtB));
-                PreviewLockBadge.Foreground = new SolidColorBrush(Color.FromArgb(200, txtR, txtG, txtB));
-                PreviewTimeText.Foreground = new SolidColorBrush(Color.FromRgb(txtR, txtG, txtB));
+                PreviewLockBadge.Foreground = new SolidColorBrush(Color.FromArgb(180, txtR, txtG, txtB));
+                PreviewTimeText.Foreground = new SolidColorBrush(Color.FromArgb(165, txtR, txtG, txtB));
                 PreviewMessageText.Foreground = new SolidColorBrush(Color.FromRgb(txtR, txtG, txtB));
                 return;
             }
@@ -591,21 +650,23 @@ namespace WiwiWidget.Views
 
             if (useLight)
             {
-                PreviewCard.Background = new SolidColorBrush(Color.FromArgb(alpha, 248, 250, 252));
-                PreviewCard.BorderBrush = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255));
-                PreviewTitleText.Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105));
-                PreviewLockBadge.Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139));
-                PreviewTimeText.Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139));
-                PreviewMessageText.Foreground = new SolidColorBrush(Color.FromRgb(15, 23, 42));
+                PreviewCard.Background = new SolidColorBrush(Color.FromArgb(alpha, 250, 250, 250));
+                PreviewCard.BorderBrush = new SolidColorBrush(Color.FromRgb(220, 223, 228));
+                PreviewHeaderDivider.Background = new SolidColorBrush(Color.FromRgb(229, 231, 235));
+                PreviewTitleText.Foreground = new SolidColorBrush(Color.FromRgb(87, 96, 106));
+                PreviewLockBadge.Foreground = new SolidColorBrush(Color.FromRgb(110, 119, 129));
+                PreviewTimeText.Foreground = new SolidColorBrush(Color.FromRgb(110, 119, 129));
+                PreviewMessageText.Foreground = new SolidColorBrush(Color.FromRgb(36, 41, 47));
             }
             else
             {
-                PreviewCard.Background = new SolidColorBrush(Color.FromArgb(alpha, 24, 26, 32));
-                PreviewCard.BorderBrush = new SolidColorBrush(Color.FromArgb(48, 255, 255, 255));
-                PreviewTitleText.Foreground = new SolidColorBrush(Color.FromRgb(186, 194, 210));
-                PreviewLockBadge.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
-                PreviewTimeText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
-                PreviewMessageText.Foreground = new SolidColorBrush(Color.FromRgb(248, 250, 252));
+                PreviewCard.Background = new SolidColorBrush(Color.FromArgb(alpha, 40, 44, 51));
+                PreviewCard.BorderBrush = new SolidColorBrush(Color.FromRgb(59, 64, 74));
+                PreviewHeaderDivider.Background = new SolidColorBrush(Color.FromRgb(50, 55, 65));
+                PreviewTitleText.Foreground = new SolidColorBrush(Color.FromRgb(169, 177, 188));
+                PreviewLockBadge.Foreground = new SolidColorBrush(Color.FromRgb(110, 118, 129));
+                PreviewTimeText.Foreground = new SolidColorBrush(Color.FromRgb(110, 118, 129));
+                PreviewMessageText.Foreground = new SolidColorBrush(Color.FromRgb(220, 224, 229));
             }
         }
 
@@ -647,27 +708,29 @@ namespace WiwiWidget.Views
                 bool dark = GetLuminance(bg) < 140.0;
 
                 Color winBg = bg;
-                Color surfaceBg = dark ? Blend(bg, Colors.White, 0.06) : Blend(bg, Colors.White, 0.55);
-                Color footerBg = dark ? Blend(bg, Colors.Black, 0.16) : Blend(bg, Colors.Black, 0.05);
-                Color inputBg = dark ? Blend(bg, Colors.White, 0.11) : Blend(bg, Colors.White, 0.80);
-                Color buttonBg = dark ? Blend(bg, Colors.White, 0.14) : Blend(bg, Colors.White, 0.65);
-                Color buttonHover = dark ? Blend(bg, Colors.White, 0.20) : Blend(bg, Colors.Black, 0.06);
-                Color tabInactive = dark ? Blend(bg, Colors.Black, 0.12) : Blend(bg, Colors.Black, 0.06);
+                Color surfaceBg = dark ? Blend(bg, Colors.White, 0.04) : Blend(bg, Colors.White, 0.55);
+                Color elevatedBg = dark ? Blend(bg, Colors.White, 0.09) : Blend(bg, Colors.White, 0.85);
+                Color hoverBg = dark ? Blend(bg, Colors.White, 0.14) : Blend(bg, Colors.Black, 0.06);
+                Color activeNavBg = dark ? Blend(bg, Colors.White, 0.11) : Blend(bg, Colors.Black, 0.09);
                 Color borderStroke = Blend(bg, accent, 0.45);
                 Color divider = Blend(bg, accent, 0.25);
-                Color secondaryTxt = Blend(txt, bg, 0.16);
-                Color mutedTxt = Blend(txt, bg, 0.34);
+                Color secondaryTxt = Blend(txt, bg, 0.20);
+                Color mutedTxt = Blend(txt, bg, 0.42);
 
                 Color accentBg = Blend(accent, bg, dark ? 0.15 : 0.08);
                 Color accentTxt = GetLuminance(accentBg) >= 145.0
-                    ? Color.FromRgb(15, 23, 42)
+                    ? Color.FromRgb(27, 30, 36)
                     : Color.FromRgb(255, 255, 255);
+
+                Color statusSuccess = dark ? Color.FromRgb(115, 201, 145) : Color.FromRgb(26, 127, 55);
+                Color statusWarn = dark ? Color.FromRgb(229, 192, 123) : Color.FromRgb(154, 103, 0);
+                Color statusError = dark ? Color.FromRgb(224, 108, 117) : Color.FromRgb(207, 34, 46);
 
                 DesktopPinning.SetTitleBarTheme(this, dark, winBg, txt);
                 SetPaletteBrushes(
-                    winBg, surfaceBg, footerBg, inputBg, buttonBg, buttonHover,
-                    tabInactive, borderStroke, divider, txt, secondaryTxt, mutedTxt,
-                    accentBg, accentTxt);
+                    winBg, surfaceBg, elevatedBg, hoverBg, activeNavBg,
+                    borderStroke, divider, txt, secondaryTxt, mutedTxt,
+                    accentBg, accentTxt, statusSuccess, statusWarn, statusError);
                 return;
             }
 
@@ -678,69 +741,70 @@ namespace WiwiWidget.Views
                 _ => !DesktopPinning.IsSystemLightTheme(),
             };
 
-            DesktopPinning.SetTitleBarTheme(this, useDark);
-
             if (useDark)
             {
+                DesktopPinning.SetTitleBarTheme(this, true, Color.FromRgb(34, 37, 43), Color.FromRgb(220, 224, 229));
                 SetPaletteBrushes(
-                    winBg: Color.FromRgb(20, 22, 28),
-                    surfaceBg: Color.FromRgb(28, 31, 40),
-                    footerBg: Color.FromRgb(24, 27, 35),
-                    inputBg: Color.FromRgb(36, 40, 52),
-                    buttonBg: Color.FromRgb(42, 47, 61),
-                    buttonHover: Color.FromRgb(54, 60, 77),
-                    tabInactive: Color.FromRgb(24, 27, 35),
-                    borderStroke: Color.FromRgb(58, 65, 82),
-                    divider: Color.FromRgb(46, 52, 66),
-                    primaryTxt: Color.FromRgb(241, 245, 249),
-                    secondaryTxt: Color.FromRgb(203, 213, 225),
-                    mutedTxt: Color.FromRgb(148, 163, 184),
-                    accentBg: Color.FromRgb(37, 99, 235),
-                    accentTxt: Color.FromRgb(255, 255, 255));
+                    winBg: Color.FromRgb(34, 37, 43),
+                    surfaceBg: Color.FromRgb(40, 44, 51),
+                    elevatedBg: Color.FromRgb(46, 51, 60),
+                    hoverBg: Color.FromRgb(53, 59, 69),
+                    activeNavBg: Color.FromRgb(49, 55, 66),
+                    borderStroke: Color.FromRgb(59, 64, 74),
+                    divider: Color.FromRgb(50, 55, 65),
+                    primaryTxt: Color.FromRgb(220, 224, 229),
+                    secondaryTxt: Color.FromRgb(169, 177, 188),
+                    mutedTxt: Color.FromRgb(110, 118, 129),
+                    accentBg: Color.FromRgb(116, 173, 232),
+                    accentTxt: Color.FromRgb(27, 30, 36),
+                    statusSuccess: Color.FromRgb(115, 201, 145),
+                    statusWarn: Color.FromRgb(229, 192, 123),
+                    statusError: Color.FromRgb(224, 108, 117));
             }
             else
             {
+                DesktopPinning.SetTitleBarTheme(this, false, Color.FromRgb(239, 239, 241), Color.FromRgb(36, 41, 47));
                 SetPaletteBrushes(
-                    winBg: Color.FromRgb(248, 250, 252),
-                    surfaceBg: Color.FromRgb(255, 255, 255),
-                    footerBg: Color.FromRgb(241, 245, 249),
-                    inputBg: Color.FromRgb(255, 255, 255),
-                    buttonBg: Color.FromRgb(255, 255, 255),
-                    buttonHover: Color.FromRgb(226, 232, 240),
-                    tabInactive: Color.FromRgb(226, 232, 240),
-                    borderStroke: Color.FromRgb(203, 213, 225),
-                    divider: Color.FromRgb(226, 232, 240),
-                    primaryTxt: Color.FromRgb(15, 23, 42),
-                    secondaryTxt: Color.FromRgb(51, 65, 85),
-                    mutedTxt: Color.FromRgb(71, 85, 105),
-                    accentBg: Color.FromRgb(37, 99, 235),
-                    accentTxt: Color.FromRgb(255, 255, 255));
+                    winBg: Color.FromRgb(239, 239, 241),
+                    surfaceBg: Color.FromRgb(250, 250, 250),
+                    elevatedBg: Color.FromRgb(255, 255, 255),
+                    hoverBg: Color.FromRgb(230, 231, 235),
+                    activeNavBg: Color.FromRgb(226, 229, 236),
+                    borderStroke: Color.FromRgb(220, 223, 228),
+                    divider: Color.FromRgb(229, 231, 235),
+                    primaryTxt: Color.FromRgb(36, 41, 47),
+                    secondaryTxt: Color.FromRgb(87, 96, 106),
+                    mutedTxt: Color.FromRgb(110, 119, 129),
+                    accentBg: Color.FromRgb(56, 117, 215),
+                    accentTxt: Color.FromRgb(255, 255, 255),
+                    statusSuccess: Color.FromRgb(26, 127, 55),
+                    statusWarn: Color.FromRgb(154, 103, 0),
+                    statusError: Color.FromRgb(207, 34, 46));
             }
         }
 
         private void SetPaletteBrushes(
             Color winBg,
             Color surfaceBg,
-            Color footerBg,
-            Color inputBg,
-            Color buttonBg,
-            Color buttonHover,
-            Color tabInactive,
+            Color elevatedBg,
+            Color hoverBg,
+            Color activeNavBg,
             Color borderStroke,
             Color divider,
             Color primaryTxt,
             Color secondaryTxt,
             Color mutedTxt,
             Color accentBg,
-            Color accentTxt)
+            Color accentTxt,
+            Color statusSuccess,
+            Color statusWarn,
+            Color statusError)
         {
             Resources["WinBgBrush"] = new SolidColorBrush(winBg);
             Resources["SurfaceBgBrush"] = new SolidColorBrush(surfaceBg);
-            Resources["FooterBgBrush"] = new SolidColorBrush(footerBg);
-            Resources["InputBgBrush"] = new SolidColorBrush(inputBg);
-            Resources["ButtonBgBrush"] = new SolidColorBrush(buttonBg);
-            Resources["ButtonHoverBrush"] = new SolidColorBrush(buttonHover);
-            Resources["TabInactiveBrush"] = new SolidColorBrush(tabInactive);
+            Resources["ElevatedBgBrush"] = new SolidColorBrush(elevatedBg);
+            Resources["HoverBgBrush"] = new SolidColorBrush(hoverBg);
+            Resources["ActiveNavBgBrush"] = new SolidColorBrush(activeNavBg);
             Resources["BorderStrokeBrush"] = new SolidColorBrush(borderStroke);
             Resources["DividerBrush"] = new SolidColorBrush(divider);
             Resources["PrimaryTextBrush"] = new SolidColorBrush(primaryTxt);
@@ -748,10 +812,13 @@ namespace WiwiWidget.Views
             Resources["MutedTextBrush"] = new SolidColorBrush(mutedTxt);
             Resources["AccentBgBrush"] = new SolidColorBrush(accentBg);
             Resources["AccentTextBrush"] = new SolidColorBrush(accentTxt);
+            Resources["StatusSuccessBrush"] = new SolidColorBrush(statusSuccess);
+            Resources["StatusWarnBrush"] = new SolidColorBrush(statusWarn);
+            Resources["StatusErrorBrush"] = new SolidColorBrush(statusError);
 
-            Resources[SystemColors.WindowBrushKey] = new SolidColorBrush(inputBg);
+            Resources[SystemColors.WindowBrushKey] = new SolidColorBrush(elevatedBg);
             Resources[SystemColors.WindowTextBrushKey] = new SolidColorBrush(primaryTxt);
-            Resources[SystemColors.ControlBrushKey] = new SolidColorBrush(buttonBg);
+            Resources[SystemColors.ControlBrushKey] = new SolidColorBrush(elevatedBg);
             Resources[SystemColors.ControlTextBrushKey] = new SolidColorBrush(primaryTxt);
         }
 
@@ -762,7 +829,7 @@ namespace WiwiWidget.Views
             _testCts = new CancellationTokenSource();
 
             TestConnectionButton.IsEnabled = false;
-            TestStatusText.Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105));
+            TestStatusText.Foreground = (Brush)FindResource("MutedTextBrush");
             TestStatusText.Text = "Testing connection...";
 
             try
@@ -773,9 +840,8 @@ namespace WiwiWidget.Views
                     GetCurrentToken(),
                     _testCts.Token);
 
-                TestStatusText.Foreground = result.Success
-                    ? new SolidColorBrush(Color.FromRgb(21, 128, 61))
-                    : new SolidColorBrush(Color.FromRgb(185, 28, 28));
+                TestStatusText.Foreground = (Brush)FindResource(
+                    result.Success ? "StatusSuccessBrush" : "StatusErrorBrush");
                 TestStatusText.Text = result.Summary;
             }
             catch (OperationCanceledException)
@@ -822,7 +888,7 @@ namespace WiwiWidget.Views
                 {
                     MessageBox.Show(
                         this,
-                        "Please enter valid 6-digit hex colors (e.g. #181A20) for Background, Text, and Border colors.",
+                        "Please enter valid 6-digit hex colors (e.g. #282C33) for Background, Text, and Border colors.",
                         "Invalid Hex Color",
                         MessageBoxButton.OK,
                         MessageBoxImage.Warning);
@@ -895,32 +961,6 @@ namespace WiwiWidget.Views
             Close();
         }
 
-        private void OnSettingsTabSelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (!ReferenceEquals(e.OriginalSource, SettingsTabs))
-            {
-                return;
-            }
-
-            UpdatePreviewVisibilityForActiveTab();
-        }
-
-        private void UpdatePreviewVisibilityForActiveTab()
-        {
-            bool isHistoryTab = ReferenceEquals(SettingsTabs.SelectedItem, HistoryTab);
-            PreviewBackdrop.Visibility = isHistoryTab ? Visibility.Collapsed : Visibility.Visible;
-
-            if (isHistoryTab)
-            {
-                RefreshHistoryList();
-                _historyTimeTimer.Start();
-            }
-            else
-            {
-                _historyTimeTimer.Stop();
-            }
-        }
-
         private void OnTimestampFormatSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_updatingUi)
@@ -939,7 +979,7 @@ namespace WiwiWidget.Views
 
         private void OnHistoryTimeTimerTick(object? sender, EventArgs e)
         {
-            if (ReferenceEquals(SettingsTabs.SelectedItem, HistoryTab))
+            if (_activeNavPage == NavPage.History)
             {
                 RefreshHistoryList();
             }
