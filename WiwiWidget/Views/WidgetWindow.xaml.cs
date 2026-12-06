@@ -15,7 +15,7 @@ namespace WiwiWidget.Views
 {
     public partial class WidgetWindow : Window
     {
-        private const double ShadowPadding = 16.0;
+        private const double ShadowPadding = 8.0;
 
         private readonly DropShadowEffect _cardShadow;
         private readonly DispatcherTimer _timestampTimer;
@@ -209,10 +209,10 @@ namespace WiwiWidget.Views
         {
             StatusDot.Fill = state switch
             {
-                ConnectionState.Connected => new SolidColorBrush(Color.FromRgb(52, 211, 153)),
-                ConnectionState.Connecting or ConnectionState.Reconnecting => new SolidColorBrush(Color.FromRgb(251, 191, 36)),
-                ConnectionState.AuthError => new SolidColorBrush(Color.FromRgb(248, 113, 113)),
-                _ => new SolidColorBrush(Color.FromRgb(156, 163, 175)),
+                ConnectionState.Connected => new SolidColorBrush(Color.FromRgb(0x73, 0xC9, 0x91)),
+                ConnectionState.Connecting or ConnectionState.Reconnecting => new SolidColorBrush(Color.FromRgb(0xE5, 0xC0, 0x7B)),
+                ConnectionState.AuthError => new SolidColorBrush(Color.FromRgb(0xE0, 0x6C, 0x75)),
+                _ => new SolidColorBrush(Color.FromRgb(0x6E, 0x76, 0x81)),
             };
             StatusDot.ToolTip = detail;
         }
@@ -267,6 +267,7 @@ namespace WiwiWidget.Views
 
             bool headerVisible = showDot || showTitle || showLock || showTimestamp;
             HeaderGrid.Visibility = headerVisible ? Visibility.Visible : Visibility.Collapsed;
+            HeaderDivider.Visibility = headerVisible ? Visibility.Visible : Visibility.Collapsed;
 
             double p = _config.CardPadding;
             CardBorder.Padding = headerVisible
@@ -290,27 +291,41 @@ namespace WiwiWidget.Views
             {
                 if (!AppConfig.TryParseHexColor(_config.BackgroundColorHex, out byte bgR, out byte bgG, out byte bgB))
                 {
-                    (bgR, bgG, bgB) = (24, 26, 32);
+                    (bgR, bgG, bgB) = (40, 44, 51);
                 }
 
                 if (!AppConfig.TryParseHexColor(_config.TextColorHex, out byte txtR, out byte txtG, out byte txtB))
                 {
-                    (txtR, txtG, txtB) = (248, 250, 252);
+                    (txtR, txtG, txtB) = (220, 224, 229);
                 }
 
                 if (!AppConfig.TryParseHexColor(_config.BorderColorHex, out byte bdrR, out byte bdrG, out byte bdrB))
                 {
-                    (bdrR, bdrG, bdrB) = (255, 255, 255);
+                    (bdrR, bdrG, bdrB) = (59, 64, 74);
                 }
 
-                CardBorder.Background = new SolidColorBrush(Color.FromArgb(alpha, bgR, bgG, bgB));
-                CardBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(128, bdrR, bdrG, bdrB));
-                TitleText.Foreground = new SolidColorBrush(Color.FromArgb(200, txtR, txtG, txtB));
-                LockBadge.Foreground = new SolidColorBrush(Color.FromArgb(200, txtR, txtG, txtB));
-                // TimestampText already has Opacity="0.72" in XAML; use full alpha to prevent double-muting.
-                TimestampText.Foreground = new SolidColorBrush(Color.FromRgb(txtR, txtG, txtB));
-                MessageTitleText.Foreground = new SolidColorBrush(Color.FromRgb(txtR, txtG, txtB));
-                MessageText.Foreground = new SolidColorBrush(Color.FromRgb(txtR, txtG, txtB));
+                Color bg = Color.FromRgb(bgR, bgG, bgB);
+                Color txt = Color.FromRgb(txtR, txtG, txtB);
+                Color bdr = Color.FromRgb(bdrR, bdrG, bdrB);
+
+                CardBorder.Background = new SolidColorBrush(Color.FromArgb(alpha, bg.R, bg.G, bg.B));
+                CardBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(128, bdr.R, bdr.G, bdr.B));
+                HeaderDivider.Background = new SolidColorBrush(Color.FromArgb(90, bdr.R, bdr.G, bdr.B));
+                TitleText.Foreground = new SolidColorBrush(Color.FromArgb(200, txt.R, txt.G, txt.B));
+                LockBadge.Foreground = new SolidColorBrush(Color.FromArgb(200, txt.R, txt.G, txt.B));
+                // TimestampText already has Opacity="0.65" in XAML; use full alpha to prevent double-muting.
+                TimestampText.Foreground = new SolidColorBrush(txt);
+                MessageTitleText.Foreground = new SolidColorBrush(txt);
+                MessageText.Foreground = new SolidColorBrush(txt);
+
+                double luminance = (0.299 * bg.R) + (0.587 * bg.G) + (0.114 * bg.B);
+                bool dark = luminance < 140.0;
+                Color surface = dark ? Blend(bg, Colors.White, 0.05) : Blend(bg, Colors.White, 0.50);
+                Color hover = dark ? Blend(bg, Colors.White, 0.14) : Blend(bg, Colors.Black, 0.08);
+                Color border = Blend(bg, bdr, 0.45);
+                Color divider = Blend(bg, bdr, 0.25);
+
+                ApplyContextMenuPalette(surface, hover, border, divider, txt, bdr);
                 return;
             }
 
@@ -323,24 +338,67 @@ namespace WiwiWidget.Views
 
             if (useLight)
             {
-                CardBorder.Background = new SolidColorBrush(Color.FromArgb(alpha, 248, 250, 252));
-                CardBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255));
-                TitleText.Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105));
-                LockBadge.Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139));
-                TimestampText.Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139));
-                MessageTitleText.Foreground = new SolidColorBrush(Color.FromRgb(15, 23, 42));
-                MessageText.Foreground = new SolidColorBrush(Color.FromRgb(15, 23, 42));
+                CardBorder.Background = new SolidColorBrush(Color.FromArgb(alpha, 250, 250, 250));
+                CardBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(220, 223, 228));
+                HeaderDivider.Background = new SolidColorBrush(Color.FromRgb(228, 230, 235));
+                TitleText.Foreground = new SolidColorBrush(Color.FromRgb(75, 85, 99));
+                LockBadge.Foreground = new SolidColorBrush(Color.FromRgb(110, 119, 129));
+                TimestampText.Foreground = new SolidColorBrush(Color.FromRgb(110, 119, 129));
+                MessageTitleText.Foreground = new SolidColorBrush(Color.FromRgb(36, 41, 47));
+                MessageText.Foreground = new SolidColorBrush(Color.FromRgb(36, 41, 47));
+
+                ApplyContextMenuPalette(
+                    surface: Color.FromRgb(0xFA, 0xFA, 0xFA),
+                    hover: Color.FromRgb(0xE5, 0xE7, 0xEB),
+                    border: Color.FromRgb(0xDC, 0xDF, 0xE4),
+                    divider: Color.FromRgb(0xE4, 0xE6, 0xEB),
+                    primaryText: Color.FromRgb(0x24, 0x29, 0x2F),
+                    accent: Color.FromRgb(0x5C, 0x78, 0xE2));
             }
             else
             {
-                CardBorder.Background = new SolidColorBrush(Color.FromArgb(alpha, 24, 26, 32));
-                CardBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(48, 255, 255, 255));
-                TitleText.Foreground = new SolidColorBrush(Color.FromRgb(186, 194, 210));
-                LockBadge.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
-                TimestampText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
-                MessageTitleText.Foreground = new SolidColorBrush(Color.FromRgb(241, 245, 249));
-                MessageText.Foreground = new SolidColorBrush(Color.FromRgb(248, 250, 252));
+                CardBorder.Background = new SolidColorBrush(Color.FromArgb(alpha, 40, 44, 51));
+                CardBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(59, 64, 74));
+                HeaderDivider.Background = new SolidColorBrush(Color.FromRgb(50, 55, 65));
+                TitleText.Foreground = new SolidColorBrush(Color.FromRgb(169, 177, 188));
+                LockBadge.Foreground = new SolidColorBrush(Color.FromRgb(110, 118, 129));
+                TimestampText.Foreground = new SolidColorBrush(Color.FromRgb(110, 118, 129));
+                MessageTitleText.Foreground = new SolidColorBrush(Color.FromRgb(220, 224, 229));
+                MessageText.Foreground = new SolidColorBrush(Color.FromRgb(220, 224, 229));
+
+                ApplyContextMenuPalette(
+                    surface: Color.FromRgb(0x28, 0x2C, 0x33),
+                    hover: Color.FromRgb(0x35, 0x3B, 0x45),
+                    border: Color.FromRgb(0x3B, 0x40, 0x4A),
+                    divider: Color.FromRgb(0x32, 0x37, 0x41),
+                    primaryText: Color.FromRgb(0xDC, 0xE0, 0xE5),
+                    accent: Color.FromRgb(0x74, 0xAD, 0xE8));
             }
+        }
+
+        private void ApplyContextMenuPalette(
+            Color surface,
+            Color hover,
+            Color border,
+            Color divider,
+            Color primaryText,
+            Color accent)
+        {
+            CardContextMenu.Resources["SurfaceBgBrush"] = new SolidColorBrush(surface);
+            CardContextMenu.Resources["HoverBgBrush"] = new SolidColorBrush(hover);
+            CardContextMenu.Resources["BorderStrokeBrush"] = new SolidColorBrush(border);
+            CardContextMenu.Resources["DividerBrush"] = new SolidColorBrush(divider);
+            CardContextMenu.Resources["PrimaryTextBrush"] = new SolidColorBrush(primaryText);
+            CardContextMenu.Resources["AccentBgBrush"] = new SolidColorBrush(accent);
+        }
+
+        private static Color Blend(Color a, Color b, double t)
+        {
+            t = Math.Clamp(t, 0.0, 1.0);
+            byte r = (byte)Math.Round(a.R + ((b.R - a.R) * t));
+            byte g = (byte)Math.Round(a.G + ((b.G - a.G) * t));
+            byte bl = (byte)Math.Round(a.B + ((b.B - a.B) * t));
+            return Color.FromRgb(r, g, bl);
         }
 
         private static FontWeight ParseFontWeight(string? weight)
@@ -401,6 +459,12 @@ namespace WiwiWidget.Views
             {
                 Dispatcher.InvokeAsync(ApplyTheme);
             }
+        }
+
+        private void OnCardContextMenuOpened(object sender, RoutedEventArgs e)
+        {
+            IntPtr hwnd = (PresentationSource.FromVisual(CardContextMenu) as HwndSource)?.Handle ?? IntPtr.Zero;
+            DesktopPinning.SetRoundedPopupCorners(hwnd);
         }
 
         private void OnCopyMessageClick(object sender, RoutedEventArgs e) => CopyMessageRequested?.Invoke();
