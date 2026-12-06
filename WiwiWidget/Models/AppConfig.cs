@@ -6,10 +6,11 @@ namespace WiwiWidget.Models
 {
     public sealed class AppConfig
     {
+        public const int CurrentUiVersion = 2;
         public const string DefaultServerUrl = "https://ntfy.sh";
-        public const string DefaultBackgroundHex = "#181A20";
-        public const string DefaultTextHex = "#F8FAFC";
-        public const string DefaultBorderHex = "#FFFFFF";
+        public const string DefaultBackgroundHex = "#282C33";
+        public const string DefaultTextHex = "#DCE0E5";
+        public const string DefaultBorderHex = "#3B404A";
         public const string TimestampFormatRelative = "Relative";
         public const string TimestampFormatAbsolute = "Absolute";
         public const string DefaultTimestampFormat = TimestampFormatRelative;
@@ -40,16 +41,19 @@ namespace WiwiWidget.Models
         public string TextColorHex { get; set; } = DefaultTextHex;
         public string BorderColorHex { get; set; } = DefaultBorderHex;
 
+        // UI schema version (defaults to 0 so legacy configs without UiVersion trigger migration)
+        public int UiVersion { get; set; }
+
         // Shape, spacing & chrome
-        public double CardOpacity { get; set; } = 0.82;
-        public double CornerRadius { get; set; } = 16.0;
-        public double CardPadding { get; set; } = 16.0;
+        public double CardOpacity { get; set; } = 0.94;
+        public double CornerRadius { get; set; } = 6.0;
+        public double CardPadding { get; set; } = 12.0;
         public bool ShowBorder { get; set; } = true;
-        public bool ShowDropShadow { get; set; } = true;
+        public bool ShowDropShadow { get; set; } = false;
 
         // Typography & alignment
         public string FontFamily { get; set; } = "Segoe UI Variable";
-        public double FontSize { get; set; } = 16.0;
+        public double FontSize { get; set; } = 14.0;
         public string FontWeight { get; set; } = "Normal"; // "Normal", "Medium", "SemiBold", "Bold"
         public bool IsItalic { get; set; }
         public string TextAlignment { get; set; } = "Left"; // "Left", "Center", "Right"
@@ -63,6 +67,26 @@ namespace WiwiWidget.Models
         public string? LastMessageText { get; set; }
         public string? LastMessageTitle { get; set; }
         public long? LastMessageUnixTime { get; set; }
+
+        public void ApplyGpuiVisualDefaults()
+        {
+            ThemeMode = "Auto";
+            UseCustomColors = false;
+            BackgroundColorHex = DefaultBackgroundHex;
+            TextColorHex = DefaultTextHex;
+            BorderColorHex = DefaultBorderHex;
+            CardOpacity = 0.94;
+            CornerRadius = 6.0;
+            CardPadding = 12.0;
+            ShowBorder = true;
+            ShowDropShadow = false;
+            FontFamily = "Segoe UI Variable";
+            FontSize = 14.0;
+            FontWeight = "Normal";
+            IsItalic = false;
+            TextAlignment = "Left";
+            UiVersion = CurrentUiVersion;
+        }
 
         public void Normalize()
         {
@@ -90,10 +114,10 @@ namespace WiwiWidget.Models
             TextColorHex = NormalizeHexColor(TextColorHex, DefaultTextHex);
             BorderColorHex = NormalizeHexColor(BorderColorHex, DefaultBorderHex);
 
-            CardOpacity = Math.Clamp(double.IsFinite(CardOpacity) ? CardOpacity : 0.82, 0.30, 1.00);
-            CornerRadius = Math.Clamp(double.IsFinite(CornerRadius) ? CornerRadius : 16.0, 0.0, 32.0);
-            CardPadding = Math.Clamp(double.IsFinite(CardPadding) ? CardPadding : 16.0, 6.0, 32.0);
-            FontSize = Math.Clamp(double.IsFinite(FontSize) ? FontSize : 16.0, 10.0, 36.0);
+            CardOpacity = Math.Clamp(double.IsFinite(CardOpacity) ? CardOpacity : 0.94, 0.30, 1.00);
+            CornerRadius = Math.Clamp(double.IsFinite(CornerRadius) ? CornerRadius : 6.0, 0.0, 32.0);
+            CardPadding = Math.Clamp(double.IsFinite(CardPadding) ? CardPadding : 12.0, 6.0, 32.0);
+            FontSize = Math.Clamp(double.IsFinite(FontSize) ? FontSize : 14.0, 10.0, 36.0);
             WindowWidth = Math.Clamp(double.IsFinite(WindowWidth) ? WindowWidth : 320.0, 220.0, 600.0);
 
             if (string.IsNullOrWhiteSpace(FontFamily))
@@ -173,6 +197,7 @@ namespace WiwiWidget.Models
                 ShowLockIndicator = ShowLockIndicator,
                 ShowTimestamp = ShowTimestamp,
                 TimestampFormat = TimestampFormat,
+                UiVersion = UiVersion,
                 ThemeMode = ThemeMode,
                 UseCustomColors = UseCustomColors,
                 BackgroundColorHex = BackgroundColorHex,

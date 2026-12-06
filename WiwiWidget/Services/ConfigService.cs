@@ -55,14 +55,18 @@ namespace WiwiWidget.Services
 
         public string ConfigPath => _configPath;
 
-        public AppConfig Load()
+        public AppConfig Load() => Load(out _);
+
+        public AppConfig Load(out bool visualMigrated)
         {
+            visualMigrated = false;
+
             _ioLock.Wait();
             try
             {
                 if (!File.Exists(_configPath))
                 {
-                    var fresh = new AppConfig();
+                    var fresh = new AppConfig { UiVersion = AppConfig.CurrentUiVersion };
                     fresh.Normalize();
                     return fresh;
                 }
@@ -71,7 +75,12 @@ namespace WiwiWidget.Services
                 AppConfig? config = JsonSerializer.Deserialize<AppConfig>(json, JsonOptions);
                 if (config is null)
                 {
-                    config = new AppConfig();
+                    config = new AppConfig { UiVersion = AppConfig.CurrentUiVersion };
+                }
+                else if (config.UiVersion < AppConfig.CurrentUiVersion)
+                {
+                    config.ApplyGpuiVisualDefaults();
+                    visualMigrated = true;
                 }
 
                 config.Normalize();
@@ -81,13 +90,15 @@ namespace WiwiWidget.Services
             catch (JsonException)
             {
                 BackupCorruptConfig();
-                var fallback = new AppConfig();
+                visualMigrated = false;
+                var fallback = new AppConfig { UiVersion = AppConfig.CurrentUiVersion };
                 fallback.Normalize();
                 return fallback;
             }
             catch (IOException)
             {
-                var fallback = new AppConfig();
+                visualMigrated = false;
+                var fallback = new AppConfig { UiVersion = AppConfig.CurrentUiVersion };
                 fallback.Normalize();
                 return fallback;
             }

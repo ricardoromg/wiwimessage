@@ -72,7 +72,11 @@ namespace WiwiWidget
             _toastService = new ToastService(skipRegistration: smokeTest);
             _trayService = new TrayService();
 
-            _config = _configService.Load();
+            _config = _configService.Load(out bool visualMigrated);
+            if (visualMigrated && !smokeTest)
+            {
+                SaveConfigInBackground();
+            }
             _historyService.Load(_config.ServerUrl, _config.Topic);
             _historyService.SeedFromCachedLastMessage(_config);
             bool startWithWindows = _startupService.IsEnabled();

@@ -226,19 +226,19 @@ namespace WiwiWidget.Services
 
             return useDark
                 ? new MenuPalette(
-                    Background: Drawing.Color.FromArgb(28, 31, 40),
-                    Hover: Drawing.Color.FromArgb(46, 52, 68),
-                    Border: Drawing.Color.FromArgb(62, 70, 88),
-                    Divider: Drawing.Color.FromArgb(48, 55, 70),
-                    Text: Drawing.Color.FromArgb(241, 245, 249),
-                    Accent: Drawing.Color.FromArgb(96, 165, 250))
+                    Background: Drawing.Color.FromArgb(0x28, 0x2C, 0x33),
+                    Hover: Drawing.Color.FromArgb(0x35, 0x3B, 0x45),
+                    Border: Drawing.Color.FromArgb(0x3B, 0x40, 0x4A),
+                    Divider: Drawing.Color.FromArgb(0x32, 0x37, 0x41),
+                    Text: Drawing.Color.FromArgb(0xDC, 0xE0, 0xE5),
+                    Accent: Drawing.Color.FromArgb(0x74, 0xAD, 0xE8))
                 : new MenuPalette(
-                    Background: Drawing.Color.FromArgb(250, 251, 253),
-                    Hover: Drawing.Color.FromArgb(226, 232, 240),
-                    Border: Drawing.Color.FromArgb(203, 213, 225),
-                    Divider: Drawing.Color.FromArgb(226, 232, 240),
-                    Text: Drawing.Color.FromArgb(15, 23, 42),
-                    Accent: Drawing.Color.FromArgb(37, 99, 235));
+                    Background: Drawing.Color.FromArgb(0xFA, 0xFA, 0xFA),
+                    Hover: Drawing.Color.FromArgb(0xE5, 0xE7, 0xEB),
+                    Border: Drawing.Color.FromArgb(0xDC, 0xDF, 0xE4),
+                    Divider: Drawing.Color.FromArgb(0xE4, 0xE6, 0xEB),
+                    Text: Drawing.Color.FromArgb(0x24, 0x29, 0x2F),
+                    Accent: Drawing.Color.FromArgb(0x5C, 0x78, 0xE2));
         }
 
         private static Drawing.Color Blend(Drawing.Color a, Drawing.Color b, double t)
@@ -308,10 +308,10 @@ namespace WiwiWidget.Services
                 // Live status dot in bottom-left corner so it does not cover the envelope
                 Drawing.Color dotColor = state switch
                 {
-                    ConnectionState.Connected => Drawing.Color.FromArgb(52, 211, 153),
-                    ConnectionState.Connecting or ConnectionState.Reconnecting => Drawing.Color.FromArgb(251, 191, 36),
-                    ConnectionState.AuthError => Drawing.Color.FromArgb(248, 113, 113),
-                    _ => Drawing.Color.FromArgb(156, 163, 175),
+                    ConnectionState.Connected => Drawing.Color.FromArgb(0x73, 0xC9, 0x91),
+                    ConnectionState.Connecting or ConnectionState.Reconnecting => Drawing.Color.FromArgb(0xE5, 0xC0, 0x7B),
+                    ConnectionState.AuthError => Drawing.Color.FromArgb(0xE0, 0x6C, 0x75),
+                    _ => Drawing.Color.FromArgb(0x6E, 0x76, 0x81),
                 };
 
                 using var dotRing = new Drawing.SolidBrush(Drawing.Color.FromArgb(230, 24, 28, 36));
@@ -393,7 +393,7 @@ namespace WiwiWidget.Services
 
                 e.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias;
                 var rect = new Drawing.RectangleF(4, 1, e.Item.Width - 8, e.Item.Height - 2);
-                using Drawing2D.GraphicsPath path = CreateRoundedRect(rect, 5f);
+                using Drawing2D.GraphicsPath path = CreateRoundedRect(rect, 4f);
                 using var brush = new Drawing.SolidBrush(palette.Hover);
                 e.Graphics.FillPath(brush, path);
             }
